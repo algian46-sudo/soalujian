@@ -495,7 +495,6 @@
         let evalSession = null;
         let evalPasswordSaved = "";
 
-        // Menyimpan status video yang sudah pernah ada di cache sebelum sinkronisasi terbaru
         let previouslyCachedKeys = new Set();
         let newlyAddedKeys = new Set();
         let embedUrlCache = {};
@@ -512,6 +511,10 @@
         function getSubmissionKey(item) {
             const members = Array.isArray(item.anggota) ? item.anggota.join('|') : String(item.anggotaText || '');
             return `${String(item.kelas || '').trim()}::${String(item.link || '').trim()}::${members}`;
+        }
+
+        function findSubmissionByKey(subKey) {
+            return (appData.submissions || []).find(item => getSubmissionKey(item) === subKey) || null;
         }
 
         function loadBrowserCache() {
@@ -571,6 +574,12 @@
                         newlyAddedKeys.add(k);
                     }
                 });
+            } else {
+                const validNew = new Set();
+                nextKeys.forEach(k => {
+                    if (newlyAddedKeys.has(k)) validNew.add(k);
+                });
+                newlyAddedKeys = validNew;
             }
 
             nextSubs.forEach(sub => {
@@ -598,7 +607,7 @@
 
         async function apiGet(action = "getData") {
             const url = `${EXEC_URL}?action=${encodeURIComponent(action)}&_t=${Date.now()}`;
-            const res = await fetch(url);
+            const res = await fetch(url, { redirect: "follow" });
             const text = await res.text();
             return JSON.parse(text);
         }
@@ -606,6 +615,8 @@
         async function apiPost(action, extra = {}) {
             const res = await fetch(EXEC_URL, {
                 method: "POST",
+                redirect: "follow",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
                 body: JSON.stringify({ action, ...extra })
             });
             const text = await res.text();
@@ -865,8 +876,8 @@
 
                 const allowDelete = canManageClass(item.kelas);
                 const deleteBtnHtml = allowDelete
-                    ? `<button type="button" onclick='handleDeleteSubmission(${JSON.stringify(item.kelas)}, ${JSON.stringify(item.link)}, ${Number(item.rowIndex || 0)}, ${JSON.stringify(item.anggota.join(", "))})'
-                        class="text-xs font-extrabold px-3 py-1.5 rounded-xl bg-pink-100 hover:bg-pink-200 text-pink-800 border border-pink-200 transition">
+                    ? `<button type="button" data-delete-key="${escapeHtml(subKey)}"
+                        class="btn-hapus-tugas text-xs font-extrabold px-3 py-1.5 rounded-xl bg-pink-100 hover:bg-pink-200 text-pink-800 border border-pink-200 transition">
                         Hapus Tugas
                        </button>`
                     : '';
@@ -930,6 +941,7 @@
             }
 
             tbody.innerHTML = manageable.map(item => {
+                const subKey = getSubmissionKey(item);
                 const anggotaStr = item.anggota.join(', ');
                 return `
                     <tr class="hover:bg-purple-50/50 transition">
@@ -943,9 +955,8 @@
                             </a>
                         </td>
                         <td class="p-3 text-center whitespace-nowrap">
-                            <button type="button"
-                                onclick='handleDeleteSubmission(${JSON.stringify(item.kelas)}, ${JSON.stringify(item.link)}, ${Number(item.rowIndex || 0)}, ${JSON.stringify(anggotaStr)})'
-                                class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-pink-600 hover:bg-pink-700 text-white shadow-sm transition">
+                            <button type="button" data-delete-key="${escapeHtml(subKey)}"
+                                class="btn-hapus-tugas px-3 py-1.5 rounded-xl text-xs font-extrabold bg-pink-600 hover:bg-pink-700 text-white shadow-sm transition">
                                 Hapus Tugas
                             </button>
                         </td>
@@ -954,9 +965,21 @@
             }).join('');
         }
 
-        async function handleDeleteSubmission(kelas, link, rowIndex, anggotaSummary) {
+        async function handleDeleteSubmissionByKey(subKey) {
+            const target = findSubmissionByKey(subKey);
+            if (!target) {
+                alert('Data tugas tidak ditemukan. Silakan muat ulang data.');
+                return;
+            }
+
+            const kelas = target.kelas;
+            const link = target.link;
+            const rowIndex = Number(target.rowIndex || 0);
+            const anggotaSummary = (target.anggota || []).join(', ');
+
             if (!evalSession || !canManageClass(kelas)) {
                 alert('Silakan login sebagai Guru kelas terkait atau Admin terlebih dahulu.');
+                switchTab('penilaian');
                 return;
             }
 
@@ -975,7 +998,7 @@
                     password: evalPasswordSaved
                 });
 
-                if (res.status === 'success') {
+                if (res.status === 'success' && res.data) {
                     appData = res.data;
                     saveBrowserCache(appData, false);
                     setCacheBadge(`Cache: ${appData.submissions.length} video`);
@@ -989,14 +1012,27 @@
                     renderManageSubmissionsTable();
                     populateGradeKelompokDropdown();
                 } else {
+                    const msg = res.message || 'Gagal menghapus tugas.';
                     notice.className = 'rounded-2xl p-4 text-sm bg-pink-100/80 text-pink-900 border border-pink-200 block';
-                    notice.textContent = res.message || 'Gagal menghapus tugas.';
+                    notice.textContent = msg;
+                    alert(msg);
                 }
             } catch (err) {
+                const msg = 'Terjadi kesalahan saat menghapus tugas: ' + err.message;
                 notice.className = 'rounded-2xl p-4 text-sm bg-pink-100/80 text-pink-900 border border-pink-200 block';
-                notice.textContent = 'Terjadi kesalahan saat menghapus tugas: ' + err.message;
+                notice.textContent = msg;
+                alert(msg);
             }
         }
+
+        document.addEventListener('click', function(e) {
+            const btn = e.target.closest('.btn-hapus-tugas');
+            if (!btn) return;
+            const key = btn.getAttribute('data-delete-key');
+            if (key) {
+                handleDeleteSubmissionByKey(key);
+            }
+        });
 
         // ==================== LOGIKA PENILAIAN ====================
         document.getElementById('loginForm').addEventListener('submit', async function(e) {
