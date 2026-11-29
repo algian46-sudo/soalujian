@@ -54,9 +54,12 @@
                     <span class="w-2 h-2 rounded-full bg-gradient-to-r from-purple-500 to-pink-500"></span>
                     SMP Negeri 8 Cikarang Utara
                 </span>
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span id="cacheStatusBadge" class="text-[11px] font-bold px-3 py-1.5 rounded-full bg-sky-100/90 text-sky-900 border border-white">
+                        Cache: Memeriksa...
+                    </span>
                     <span id="headerLoginBadge" class="hidden text-xs font-extrabold px-3 py-1.5 rounded-full bg-purple-600 text-white shadow-sm"></span>
-                    <button type="button" onclick="loadInitialData()"
+                    <button type="button" onclick="loadInitialData(true)"
                         class="text-xs font-bold px-3.5 py-1.5 rounded-full bg-white/80 hover:bg-white text-slate-700 border border-purple-100 shadow-sm transition">
                         Muat Ulang Data
                     </button>
@@ -187,8 +190,8 @@
                         <h2 class="text-xl font-extrabold text-purple-950">
                             3. Galeri & Preview Video Podcast Masuk
                         </h2>
-                        <p class="text-xs text-slate-600">
-                            Otomatis diperbarui setiap ada kelompok baru yang mengirimkan tautan video.
+                        <p id="gallerySubInfo" class="text-xs text-slate-600">
+                            Video tersimpan di cache browser; saat masuk kembali hanya video baru yang ditandai & dimuat segar.
                         </p>
                     </div>
 
@@ -477,6 +480,9 @@
 
     <script>
         const EXEC_URL = "https://script.google.com/macros/s/AKfycbxWirLB6-eu34XG7KJ8XO4yO-djEcswdDxWfmk1BLMQ0e0aGLNc-ei1iFdIBGNKXME/exec";
+        const CACHE_DATA_KEY = "podcast_portal_cache_v1";
+        const CACHE_SEEN_VIDEOS_KEY = "podcast_seen_video_keys_v1";
+        const CACHE_EMBED_MAP_KEY = "podcast_embed_cache_v1";
 
         let appData = {
             classes: [],
@@ -489,6 +495,11 @@
         let evalSession = null;
         let evalPasswordSaved = "";
 
+        // Menyimpan status video yang sudah pernah ada di cache sebelum sinkronisasi terbaru
+        let previouslyCachedKeys = new Set();
+        let newlyAddedKeys = new Set();
+        let embedUrlCache = {};
+
         const kelasSelect = document.getElementById('kelas');
         const filterGaleriSelect = document.getElementById('filterKelasGaleri');
         const anggotaContainer = document.getElementById('anggotaContainer');
@@ -497,6 +508,93 @@
         const submitBtn = document.getElementById('submitBtn');
         const btnText = document.getElementById('btnText');
         const statusBox = document.getElementById('statusBox');
+
+        function getSubmissionKey(item) {
+            const members = Array.isArray(item.anggota) ? item.anggota.join('|') : String(item.anggotaText || '');
+            return `${String(item.kelas || '').trim()}::${String(item.link || '').trim()}::${members}`;
+        }
+
+        function loadBrowserCache() {
+            try {
+                const savedEmbeds = localStorage.getItem(CACHE_EMBED_MAP_KEY);
+                if (savedEmbeds) {
+                    embedUrlCache = JSON.parse(savedEmbeds) || {};
+                }
+            } catch (_) {
+                embedUrlCache = {};
+            }
+
+            try {
+                const seenRaw = localStorage.getItem(CACHE_SEEN_VIDEOS_KEY);
+                if (seenRaw) {
+                    previouslyCachedKeys = new Set(JSON.parse(seenRaw) || []);
+                }
+            } catch (_) {
+                previouslyCachedKeys = new Set();
+            }
+
+            try {
+                const raw = localStorage.getItem(CACHE_DATA_KEY);
+                if (!raw) return false;
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.data) {
+                    appData = parsed.data;
+                    (appData.submissions || []).forEach(sub => {
+                        const k = getSubmissionKey(sub);
+                        previouslyCachedKeys.add(k);
+                        const emb = computeDriveEmbedUrl(sub.link);
+                        if (emb) {
+                            embedUrlCache[sub.link] = { url: emb, _isCachedEmbed: true };
+                        }
+                    });
+                    saveEmbedCache();
+                    return true;
+                }
+            } catch (_) {}
+            return false;
+        }
+
+        function saveEmbedCache() {
+            try {
+                localStorage.setItem(CACHE_EMBED_MAP_KEY, JSON.stringify(embedUrlCache));
+            } catch (_) {}
+        }
+
+        function saveBrowserCache(data, markNewVideos = true) {
+            const nextSubs = Array.isArray(data.submissions) ? data.submissions : [];
+            const nextKeys = nextSubs.map(sub => getSubmissionKey(sub));
+
+            if (markNewVideos) {
+                newlyAddedKeys = new Set();
+                nextKeys.forEach(k => {
+                    if (!previouslyCachedKeys.has(k)) {
+                        newlyAddedKeys.add(k);
+                    }
+                });
+            }
+
+            nextSubs.forEach(sub => {
+                const emb = computeDriveEmbedUrl(sub.link);
+                if (emb) {
+                    embedUrlCache[sub.link] = { url: emb, _isCachedEmbed: true };
+                }
+            });
+            saveEmbedCache();
+
+            previouslyCachedKeys = new Set(nextKeys);
+            try {
+                localStorage.setItem(CACHE_SEEN_VIDEOS_KEY, JSON.stringify(nextKeys));
+                localStorage.setItem(CACHE_DATA_KEY, JSON.stringify({
+                    updatedAt: Date.now(),
+                    data: data
+                }));
+            } catch (_) {}
+        }
+
+        function setCacheBadge(text) {
+            const el = document.getElementById('cacheStatusBadge');
+            if (el) el.textContent = text;
+        }
 
         async function apiGet(action = "getData") {
             const url = `${EXEC_URL}?action=${encodeURIComponent(action)}&_t=${Date.now()}`;
@@ -545,12 +643,29 @@
             }
         }
 
-        function getDriveEmbedUrl(url) {
+        function computeDriveEmbedUrl(url) {
             const match = String(url || '').match(/[-\w]{25,}/);
             if (match && match[0]) {
                 return `https://drive.google.com/file/d/${match[0]}/preview`;
             }
             return null;
+        }
+
+        function getDriveEmbedInfo(url) {
+            const cleanUrl = String(url || '').trim();
+            if (embedUrlCache[cleanUrl] && embedUrlCache[cleanUrl].url) {
+                return {
+                    url: embedUrlCache[cleanUrl].url,
+                    _isCachedEmbed: true
+                };
+            }
+            const computed = computeDriveEmbedUrl(cleanUrl);
+            if (computed) {
+                embedUrlCache[cleanUrl] = { url: computed, _isCachedEmbed: true };
+                saveEmbedCache();
+                return { url: computed, _isCachedEmbed: true };
+            }
+            return { url: null, _isCachedEmbed: false };
         }
 
         function canManageClass(kelas) {
@@ -708,10 +823,18 @@
         function renderGallery() {
             const grid = document.getElementById('galleryGrid');
             const filterKelas = filterGaleriSelect.value;
+            const subInfo = document.getElementById('gallerySubInfo');
 
             const filtered = filterKelas === 'ALL'
                 ? appData.submissions
                 : appData.submissions.filter(item => item.kelas === filterKelas);
+
+            const newCount = newlyAddedKeys.size;
+            if (subInfo) {
+                subInfo.textContent = newCount > 0
+                    ? `Menampilkan ${filtered.length} video (${newCount} video baru terdeteksi sejak cache terakhir).`
+                    : `Menampilkan ${filtered.length} video dari cache browser (hanya video baru yang akan ditandai saat masuk lagi).`;
+            }
 
             if (filtered.length === 0) {
                 grid.innerHTML = `
@@ -722,9 +845,13 @@
             }
 
             grid.innerHTML = filtered.map(item => {
-                const embedUrl = getDriveEmbedUrl(item.link);
-                const videoPlayer = embedUrl
-                    ? `<iframe src="${escapeHtml(embedUrl)}" class="w-full h-52 bg-slate-900" allow="autoplay; fullscreen" allowfullscreen></iframe>`
+                const subKey = getSubmissionKey(item);
+                const isNewVideo = newlyAddedKeys.has(subKey);
+                const embedInfo = getDriveEmbedInfo(item.link);
+                const loadingAttr = isNewVideo ? 'eager' : 'lazy';
+
+                const videoPlayer = embedInfo.url
+                    ? `<iframe src="${escapeHtml(embedInfo.url)}" loading="${loadingAttr}" class="w-full h-52 bg-slate-900" allow="autoplay; fullscreen" allowfullscreen></iframe>`
                     : `<div class="w-full h-52 bg-gradient-to-br from-purple-900/90 to-sky-900/90 text-white flex items-center justify-center text-xs p-4 text-center">
                         Preview tidak tersedia. Klik tautan di bawah untuk membuka video.
                        </div>`;
@@ -744,15 +871,22 @@
                        </button>`
                     : '';
 
+                const statusTag = isNewVideo
+                    ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-pink-600 text-white">Baru</span>`
+                    : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 border border-white">Cache</span>`;
+
                 return `
                     <article class="glass rounded-3xl overflow-hidden flex flex-col justify-between">
                         <div>
                             ${videoPlayer}
                             <div class="p-5 space-y-3">
-                                <div class="flex items-center justify-between">
-                                    <span class="bg-gradient-to-r from-purple-600 to-pink-500 text-white text-xs font-extrabold px-3 py-1 rounded-full">
-                                        Kelas ${escapeHtml(item.kelas)}
-                                    </span>
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="bg-gradient-to-r from-purple-600 to-pink-500 text-white text-xs font-extrabold px-3 py-1 rounded-full">
+                                            Kelas ${escapeHtml(item.kelas)}
+                                        </span>
+                                        ${statusTag}
+                                    </div>
                                     <span class="text-[11px] text-slate-500 font-medium">${escapeHtml(item.waktu)}</span>
                                 </div>
                                 <div>
@@ -843,6 +977,8 @@
 
                 if (res.status === 'success') {
                     appData = res.data;
+                    saveBrowserCache(appData, false);
+                    setCacheBadge(`Cache: ${appData.submissions.length} video`);
                     notice.className = 'rounded-2xl p-4 text-sm bg-sky-100/80 text-sky-950 border border-white block';
                     notice.textContent = `Tugas kelompok Kelas ${kelas} (${anggotaSummary}) berhasil dihapus. Siswa kini dapat mengunggah ulang.`;
 
@@ -974,9 +1110,9 @@
                 `Anggota: ${selected.anggota.join(', ')}`;
             document.getElementById('groupVideoLinkPreview').href = selected.link;
 
-            const embed = getDriveEmbedUrl(selected.link);
-            previewBox.innerHTML = embed
-                ? `<iframe src="${escapeHtml(embed)}" class="w-full h-full" allow="autoplay; fullscreen" allowfullscreen></iframe>`
+            const embedInfo = getDriveEmbedInfo(selected.link);
+            previewBox.innerHTML = embedInfo.url
+                ? `<iframe src="${escapeHtml(embedInfo.url)}" class="w-full h-full" allow="autoplay; fullscreen" allowfullscreen></iframe>`
                 : 'Link tidak mendukung embed langsung. Klik "Buka Link Video di Tab Baru".';
         });
 
@@ -1048,6 +1184,7 @@
 
                 if (res.status === 'success') {
                     appData = res.data;
+                    saveBrowserCache(appData, false);
                     gStatus.className = 'rounded-2xl p-3.5 text-sm bg-sky-100/80 text-sky-950 border border-white block';
                     gStatus.textContent = 'Nilai berhasil dihitung dan disimpan ke sheet Hasil_Penilaian!';
                     document.getElementById('catatanGuru').value = '';
@@ -1143,8 +1280,10 @@
 
                 if (res.status === 'success') {
                     appData = res.data;
+                    saveBrowserCache(appData, true);
+                    setCacheBadge(`Cache: ${appData.submissions.length} video`);
                     statusBox.className = 'rounded-2xl p-4 text-sm bg-sky-100/80 text-sky-950 border border-white block';
-                    statusBox.innerHTML = '<strong>Berhasil!</strong> Data kelompok dan preview video Anda telah ditambahkan ke galeri.';
+                    statusBox.innerHTML = '<strong>Berhasil!</strong> Data kelompok dan preview video Anda telah ditambahkan ke galeri & cache browser.';
 
                     document.getElementById('driveLink').value = '';
                     jumlahSlot = 3;
@@ -1160,7 +1299,7 @@
                 } else {
                     statusBox.className = 'rounded-2xl p-4 text-sm bg-pink-100/80 text-pink-900 border border-pink-200 block';
                     statusBox.textContent = res.message;
-                    loadInitialData();
+                    loadInitialData(true);
                 }
             } catch (err) {
                 submitBtn.disabled = false;
@@ -1170,34 +1309,58 @@
             }
         });
 
-        async function loadInitialData() {
+        function applyRenderedState() {
+            populateKelasDropdowns();
+            renderAnggotaSlots();
+            updateMonitoringPanel();
+            renderGallery();
+            if (evalSession) {
+                populateGradeKelompokDropdown();
+                renderManageSubmissionsTable();
+                renderGradesTable();
+            }
+        }
+
+        async function loadInitialData(forceFresh = false) {
+            const hadCache = !forceFresh && loadBrowserCache();
+            if (hadCache) {
+                setCacheBadge(`Cache aktif (${appData.submissions.length} video) • Cek baru...`);
+                applyRenderedState();
+            } else {
+                setCacheBadge("Memuat dari server...");
+            }
+
             try {
                 const res = await apiGet("getData");
                 if (res.status === 'success' && res.data) {
                     appData = res.data;
-                    populateKelasDropdowns();
-                    renderAnggotaSlots();
-                    updateMonitoringPanel();
-                    renderGallery();
-                    if (evalSession) {
-                        populateGradeKelompokDropdown();
-                        renderManageSubmissionsTable();
-                        renderGradesTable();
-                    }
+                    saveBrowserCache(appData, true);
+                    const baruCount = newlyAddedKeys.size;
+                    setCacheBadge(
+                        baruCount > 0
+                            ? `Cache: ${appData.submissions.length} video (+${baruCount} baru)`
+                            : `Cache: ${appData.submissions.length} video (terupdate)`
+                    );
+                    applyRenderedState();
                 } else {
                     throw new Error(res.message || "Gagal memuat data.");
                 }
             } catch (err) {
-                document.getElementById('galleryGrid').innerHTML = `
-                    <div class="col-span-full text-center py-8 glass rounded-3xl text-sm text-pink-800">
-                        Gagal memuat data dari Google Sheets: ${escapeHtml(err.message)}
-                    </div>`;
+                if (hadCache) {
+                    setCacheBadge(`Mode Cache (${appData.submissions.length} video)`);
+                } else {
+                    setCacheBadge("Cache gagal");
+                    document.getElementById('galleryGrid').innerHTML = `
+                        <div class="col-span-full text-center py-8 glass rounded-3xl text-sm text-pink-800">
+                            Gagal memuat data dari Google Sheets: ${escapeHtml(err.message)}
+                        </div>`;
+                }
             }
         }
 
         recalculateGrade();
         renderAnggotaSlots();
-        loadInitialData();
+        loadInitialData(false);
     </script>
 </body>
 </html>
