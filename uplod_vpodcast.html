@@ -54,10 +54,13 @@
                     <span class="w-2 h-2 rounded-full bg-gradient-to-r from-purple-500 to-pink-500"></span>
                     SMP Negeri 8 Cikarang Utara
                 </span>
-                <button type="button" onclick="loadInitialData()"
-                    class="text-xs font-bold px-3.5 py-1.5 rounded-full bg-white/80 hover:bg-white text-slate-700 border border-purple-100 shadow-sm transition">
-                    Muat Ulang Data
-                </button>
+                <div class="flex items-center gap-2">
+                    <span id="headerLoginBadge" class="hidden text-xs font-extrabold px-3 py-1.5 rounded-full bg-purple-600 text-white shadow-sm"></span>
+                    <button type="button" onclick="loadInitialData()"
+                        class="text-xs font-bold px-3.5 py-1.5 rounded-full bg-white/80 hover:bg-white text-slate-700 border border-purple-100 shadow-sm transition">
+                        Muat Ulang Data
+                    </button>
+                </div>
             </div>
 
             <h1 class="text-2xl sm:text-3xl font-extrabold mt-3 bg-gradient-to-r from-purple-800 via-pink-600 to-sky-700 bg-clip-text text-transparent">
@@ -212,9 +215,9 @@
             <div id="loginPanel" class="max-w-md mx-auto glass rounded-3xl p-6 sm:p-8 space-y-4">
                 <div class="space-y-1">
                     <span class="text-xs font-extrabold uppercase tracking-wider text-pink-600">Akses Terbatas</span>
-                    <h2 class="text-xl font-extrabold text-purple-950">Login Penilaian Guru / Admin</h2>
+                    <h2 class="text-xl font-extrabold text-purple-950">Login Penilaian & Kelola Tugas</h2>
                     <p class="text-xs text-slate-600">
-                        Masukkan password akun kelas untuk menilai kelas terkait, atau password Admin untuk seluruh kelas.
+                        Masukkan password akun kelas untuk mengelola & menilai kelas terkait, atau password Admin untuk seluruh kelas.
                     </p>
                 </div>
 
@@ -252,6 +255,42 @@
                         class="px-4 py-2 rounded-2xl text-xs font-bold bg-white/80 hover:bg-white text-slate-700 border border-purple-100 transition">
                         Keluar / Ganti Akun
                     </button>
+                </div>
+
+                <div id="manageActionNotice" class="hidden rounded-2xl p-4 text-sm"></div>
+
+                <!-- Panel Kelola / Hapus Tugas Kelompok Jika Tidak Sesuai -->
+                <div class="glass rounded-3xl p-6 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-purple-200/50 pb-3">
+                        <div>
+                            <h2 class="text-lg font-extrabold text-purple-950">Kelola & Hapus Tugas Upload Kelompok</h2>
+                            <p class="text-xs text-slate-600">
+                                Jika tugas kelompok salah kelas, link tidak valid, atau perlu diperbaiki, hapus tugas di sini agar data kelompok & nama siswa terbuka kembali untuk upload ulang.
+                            </p>
+                        </div>
+                        <span id="manageCountBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-white/80 text-purple-800 border border-white">
+                            0 Tugas
+                        </span>
+                    </div>
+
+                    <div class="overflow-x-auto rounded-2xl border border-white bg-white/75">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-gradient-to-r from-purple-100/80 via-pink-100/80 to-sky-100/80 text-purple-950 border-b border-purple-200/60">
+                                    <th class="p-3 font-extrabold">Waktu</th>
+                                    <th class="p-3 font-extrabold">Kelas</th>
+                                    <th class="p-3 font-extrabold">Anggota Kelompok</th>
+                                    <th class="p-3 font-extrabold">Link Video</th>
+                                    <th class="p-3 font-extrabold text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="manageSubmissionsBody" class="divide-y divide-purple-100/70">
+                                <tr>
+                                    <td colspan="5" class="p-5 text-center text-slate-500">Belum ada tugas upload pada kelas yang diakses.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -437,8 +476,7 @@
     </footer>
 
     <script>
-        // GANTI DENGAN URL WEB APP (/exec) GOOGLE APPS SCRIPT ANDA
-        const EXEC_URL = "https://script.google.com/macros/s/AKfycbzA2pImzj7oKNKPXFDMbS4aBDBsvEBxxp2O0PJPXE_7MZiaN_FsSXkR6oO9eA5ACEU/exec";
+        const EXEC_URL = "https://script.google.com/macros/s/AKfycbxWirLB6-eu34XG7KJ8XO4yO-djEcswdDxWfmk1BLMQ0e0aGLNc-ei1iFdIBGNKXME/exec";
 
         let appData = {
             classes: [],
@@ -476,6 +514,15 @@
             return JSON.parse(text);
         }
 
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         function switchTab(tabName) {
             const secGaleri = document.getElementById('sectionGaleri');
             const secNilai = document.getElementById('sectionPenilaian');
@@ -504,6 +551,22 @@
                 return `https://drive.google.com/file/d/${match[0]}/preview`;
             }
             return null;
+        }
+
+        function canManageClass(kelas) {
+            if (!evalSession) return false;
+            return Array.isArray(evalSession.allowedClasses) && evalSession.allowedClasses.includes(kelas);
+        }
+
+        function updateHeaderSessionBadge() {
+            const badge = document.getElementById('headerLoginBadge');
+            if (!evalSession) {
+                badge.classList.add('hidden');
+                badge.textContent = '';
+                return;
+            }
+            badge.classList.remove('hidden');
+            badge.textContent = `Login: ${evalSession.akun} (${evalSession.role})`;
         }
 
         function populateKelasDropdowns() {
@@ -636,7 +699,7 @@
                 listBelum.innerHTML = notSubmitted.map((nama, i) =>
                     `<div class="flex items-center gap-2 text-slate-700 py-0.5">
                         <span class="text-purple-600 font-mono font-bold">${i + 1}.</span>
-                        <span>${nama}</span>
+                        <span>${escapeHtml(nama)}</span>
                     </div>`
                 ).join('');
             }
@@ -653,7 +716,7 @@
             if (filtered.length === 0) {
                 grid.innerHTML = `
                     <div class="col-span-full text-center py-12 glass rounded-3xl text-sm text-slate-500">
-                        Belum ada karya video podcast yang dikirimkan${filterKelas !== 'ALL' ? ' untuk Kelas ' + filterKelas : ''}.
+                        Belum ada karya video podcast yang dikirimkan${filterKelas !== 'ALL' ? ' untuk Kelas ' + escapeHtml(filterKelas) : ''}.
                     </div>`;
                 return;
             }
@@ -661,7 +724,7 @@
             grid.innerHTML = filtered.map(item => {
                 const embedUrl = getDriveEmbedUrl(item.link);
                 const videoPlayer = embedUrl
-                    ? `<iframe src="${embedUrl}" class="w-full h-52 bg-slate-900" allow="autoplay; fullscreen" allowfullscreen></iframe>`
+                    ? `<iframe src="${escapeHtml(embedUrl)}" class="w-full h-52 bg-slate-900" allow="autoplay; fullscreen" allowfullscreen></iframe>`
                     : `<div class="w-full h-52 bg-gradient-to-br from-purple-900/90 to-sky-900/90 text-white flex items-center justify-center text-xs p-4 text-center">
                         Preview tidak tersedia. Klik tautan di bawah untuk membuka video.
                        </div>`;
@@ -669,9 +732,17 @@
                 const anggotaBadges = item.anggota.map((nama, idx) =>
                     `<li class="text-xs text-slate-700 flex items-center gap-1.5">
                         <span class="w-4 h-4 rounded-full bg-purple-100 text-purple-800 font-bold text-[10px] flex items-center justify-center shrink-0">${idx + 1}</span>
-                        <span class="truncate">${nama}</span>
+                        <span class="truncate">${escapeHtml(nama)}</span>
                     </li>`
                 ).join('');
+
+                const allowDelete = canManageClass(item.kelas);
+                const deleteBtnHtml = allowDelete
+                    ? `<button type="button" onclick='handleDeleteSubmission(${JSON.stringify(item.kelas)}, ${JSON.stringify(item.link)}, ${Number(item.rowIndex || 0)}, ${JSON.stringify(item.anggota.join(", "))})'
+                        class="text-xs font-extrabold px-3 py-1.5 rounded-xl bg-pink-100 hover:bg-pink-200 text-pink-800 border border-pink-200 transition">
+                        Hapus Tugas
+                       </button>`
+                    : '';
 
                 return `
                     <article class="glass rounded-3xl overflow-hidden flex flex-col justify-between">
@@ -680,9 +751,9 @@
                             <div class="p-5 space-y-3">
                                 <div class="flex items-center justify-between">
                                     <span class="bg-gradient-to-r from-purple-600 to-pink-500 text-white text-xs font-extrabold px-3 py-1 rounded-full">
-                                        Kelas ${item.kelas}
+                                        Kelas ${escapeHtml(item.kelas)}
                                     </span>
-                                    <span class="text-[11px] text-slate-500 font-medium">${item.waktu}</span>
+                                    <span class="text-[11px] text-slate-500 font-medium">${escapeHtml(item.waktu)}</span>
                                 </div>
                                 <div>
                                     <p class="text-xs font-extrabold text-purple-900 uppercase tracking-wider mb-1.5">Anggota Kelompok:</p>
@@ -692,15 +763,103 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="px-5 py-3 bg-white/60 border-t border-white flex justify-between items-center">
-                            <a href="${item.link}" target="_blank" rel="noopener noreferrer"
+                        <div class="px-5 py-3 bg-white/60 border-t border-white flex justify-between items-center gap-2">
+                            <a href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer"
                                 class="text-xs font-extrabold text-purple-700 hover:text-pink-600 flex items-center gap-1 transition">
                                 Buka di Google Drive &rarr;
                             </a>
+                            ${deleteBtnHtml}
                         </div>
                     </article>
                 `;
             }).join('');
+        }
+
+        // ==================== LOGIKA HAPUS TUGAS (GURU / ADMIN) ====================
+        function renderManageSubmissionsTable() {
+            if (!evalSession) return;
+            const tbody = document.getElementById('manageSubmissionsBody');
+            const badge = document.getElementById('manageCountBadge');
+            const selectedKelas = document.getElementById('gradeKelas').value;
+
+            const manageable = appData.submissions.filter(item => {
+                if (!canManageClass(item.kelas)) return false;
+                if (evalSession.role !== 'ADMIN' && selectedKelas) return item.kelas === selectedKelas;
+                return true;
+            });
+
+            badge.textContent = `${manageable.length} Tugas`;
+
+            if (manageable.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="p-5 text-center text-slate-500">Belum ada tugas upload pada kelas yang diakses.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = manageable.map(item => {
+                const anggotaStr = item.anggota.join(', ');
+                return `
+                    <tr class="hover:bg-purple-50/50 transition">
+                        <td class="p-3 whitespace-nowrap text-slate-500">${escapeHtml(item.waktu)}</td>
+                        <td class="p-3 font-extrabold text-purple-800">${escapeHtml(item.kelas)}</td>
+                        <td class="p-3 font-semibold text-slate-800">${escapeHtml(anggotaStr)}</td>
+                        <td class="p-3">
+                            <a href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer"
+                                class="text-purple-700 underline font-bold break-all">
+                                Buka Link
+                            </a>
+                        </td>
+                        <td class="p-3 text-center whitespace-nowrap">
+                            <button type="button"
+                                onclick='handleDeleteSubmission(${JSON.stringify(item.kelas)}, ${JSON.stringify(item.link)}, ${Number(item.rowIndex || 0)}, ${JSON.stringify(anggotaStr)})'
+                                class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-pink-600 hover:bg-pink-700 text-white shadow-sm transition">
+                                Hapus Tugas
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        async function handleDeleteSubmission(kelas, link, rowIndex, anggotaSummary) {
+            if (!evalSession || !canManageClass(kelas)) {
+                alert('Silakan login sebagai Guru kelas terkait atau Admin terlebih dahulu.');
+                return;
+            }
+
+            const ok = confirm(
+                `Hapus tugas upload ini?\n\nKelas: ${kelas}\nAnggota: ${anggotaSummary}\n\nData tugas di spreadsheet akan dihapus dan nama anggota akan terbuka kembali agar siswa bisa upload ulang.`
+            );
+            if (!ok) return;
+
+            const notice = document.getElementById('manageActionNotice');
+            notice.className = 'rounded-2xl p-4 text-sm bg-purple-100/80 text-purple-950 border border-white block';
+            notice.textContent = 'Menghapus data tugas & membuka kembali nama siswa...';
+
+            try {
+                const res = await apiPost("deleteSubmission", {
+                    payload: { kelas, link, rowIndex },
+                    password: evalPasswordSaved
+                });
+
+                if (res.status === 'success') {
+                    appData = res.data;
+                    notice.className = 'rounded-2xl p-4 text-sm bg-sky-100/80 text-sky-950 border border-white block';
+                    notice.textContent = `Tugas kelompok Kelas ${kelas} (${anggotaSummary}) berhasil dihapus. Siswa kini dapat mengunggah ulang.`;
+
+                    populateKelasDropdowns();
+                    renderAnggotaSlots();
+                    updateMonitoringPanel();
+                    renderGallery();
+                    renderManageSubmissionsTable();
+                    populateGradeKelompokDropdown();
+                } else {
+                    notice.className = 'rounded-2xl p-4 text-sm bg-pink-100/80 text-pink-900 border border-pink-200 block';
+                    notice.textContent = res.message || 'Gagal menghapus tugas.';
+                }
+            } catch (err) {
+                notice.className = 'rounded-2xl p-4 text-sm bg-pink-100/80 text-pink-900 border border-pink-200 block';
+                notice.textContent = 'Terjadi kesalahan saat menghapus tugas: ' + err.message;
+            }
         }
 
         // ==================== LOGIKA PENILAIAN ====================
@@ -726,6 +885,7 @@
                     document.getElementById('loginPanel').classList.add('hidden');
                     document.getElementById('gradingWorkspace').classList.remove('hidden');
 
+                    updateHeaderSessionBadge();
                     document.getElementById('roleBadge').textContent = evalSession.role;
                     document.getElementById('activeUserLabel').textContent = `Masuk sebagai: ${evalSession.akun}`;
                     document.getElementById('allowedClassesLabel').textContent =
@@ -733,7 +893,9 @@
 
                     setupGradeClassDropdown();
                     populateGradeKelompokDropdown();
+                    renderManageSubmissionsTable();
                     renderGradesTable();
+                    renderGallery();
                 } else {
                     errBox.textContent = res.message;
                     errBox.classList.remove('hidden');
@@ -749,9 +911,12 @@
         function logoutEvaluator() {
             evalSession = null;
             evalPasswordSaved = "";
+            updateHeaderSessionBadge();
             document.getElementById('gradingWorkspace').classList.add('hidden');
             document.getElementById('loginPanel').classList.remove('hidden');
             document.getElementById('gradeStatusBox').classList.add('hidden');
+            document.getElementById('manageActionNotice').classList.add('hidden');
+            renderGallery();
         }
 
         function setupGradeClassDropdown() {
@@ -787,6 +952,7 @@
 
         document.getElementById('gradeKelas').addEventListener('change', () => {
             populateGradeKelompokDropdown();
+            renderManageSubmissionsTable();
             renderGradesTable();
         });
 
@@ -810,7 +976,7 @@
 
             const embed = getDriveEmbedUrl(selected.link);
             previewBox.innerHTML = embed
-                ? `<iframe src="${embed}" class="w-full h-full" allow="autoplay; fullscreen" allowfullscreen></iframe>`
+                ? `<iframe src="${escapeHtml(embed)}" class="w-full h-full" allow="autoplay; fullscreen" allowfullscreen></iframe>`
                 : 'Link tidak mendukung embed langsung. Klik "Buka Link Video di Tab Baru".';
         });
 
@@ -921,9 +1087,9 @@
 
             tbody.innerHTML = visibleGrades.map(g => `
                 <tr class="hover:bg-purple-50/50 transition">
-                    <td class="p-3 whitespace-nowrap text-slate-500">${g.waktu}</td>
-                    <td class="p-3 font-extrabold text-purple-800">${g.kelas}</td>
-                    <td class="p-3 font-semibold text-slate-800">${g.anggotaText}</td>
+                    <td class="p-3 whitespace-nowrap text-slate-500">${escapeHtml(g.waktu)}</td>
+                    <td class="p-3 font-extrabold text-purple-800">${escapeHtml(g.kelas)}</td>
+                    <td class="p-3 font-semibold text-slate-800">${escapeHtml(g.anggotaText)}</td>
                     <td class="p-3 text-center">${g.a1}</td>
                     <td class="p-3 text-center">${g.a2}</td>
                     <td class="p-3 text-center">${g.a3}</td>
@@ -931,9 +1097,9 @@
                     <td class="p-3 text-center">${g.a5}</td>
                     <td class="p-3 text-center">${g.a6}</td>
                     <td class="p-3 text-center font-extrabold text-purple-900">${g.total}</td>
-                    <td class="p-3 font-bold text-pink-700">${g.predikat}</td>
-                    <td class="p-3 text-slate-600">${g.catatan}</td>
-                    <td class="p-3 text-slate-500">${g.penilai}</td>
+                    <td class="p-3 font-bold text-pink-700">${escapeHtml(g.predikat)}</td>
+                    <td class="p-3 text-slate-600">${escapeHtml(g.catatan)}</td>
+                    <td class="p-3 text-slate-500">${escapeHtml(g.penilai)}</td>
                 </tr>
             `).join('');
         }
@@ -987,7 +1153,10 @@
                     updateMonitoringPanel();
                     filterGaleriSelect.value = kelas;
                     renderGallery();
-                    if (evalSession) populateGradeKelompokDropdown();
+                    if (evalSession) {
+                        populateGradeKelompokDropdown();
+                        renderManageSubmissionsTable();
+                    }
                 } else {
                     statusBox.className = 'rounded-2xl p-4 text-sm bg-pink-100/80 text-pink-900 border border-pink-200 block';
                     statusBox.textContent = res.message;
@@ -1012,6 +1181,7 @@
                     renderGallery();
                     if (evalSession) {
                         populateGradeKelompokDropdown();
+                        renderManageSubmissionsTable();
                         renderGradesTable();
                     }
                 } else {
@@ -1020,7 +1190,7 @@
             } catch (err) {
                 document.getElementById('galleryGrid').innerHTML = `
                     <div class="col-span-full text-center py-8 glass rounded-3xl text-sm text-pink-800">
-                        Gagal memuat data dari Google Sheets: ${err.message}
+                        Gagal memuat data dari Google Sheets: ${escapeHtml(err.message)}
                     </div>`;
             }
         }
