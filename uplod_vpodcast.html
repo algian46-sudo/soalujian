@@ -195,7 +195,9 @@
                         </p>
                     </div>
 
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input type="search" id="searchGaleriAnggota" placeholder="Cari nama anggota..."
+                            class="px-3.5 py-2 rounded-2xl border border-purple-200/80 bg-white/85 focus:bg-white focus:ring-2 focus:ring-purple-400 text-xs font-medium text-slate-800 outline-none w-44 sm:w-52">
                         <label for="filterKelasGaleri" class="text-xs font-bold text-slate-700">Filter Kelas:</label>
                         <select id="filterKelasGaleri"
                             class="px-3.5 py-2 rounded-2xl border border-purple-200/80 bg-white/85 text-xs font-bold text-purple-900 outline-none">
@@ -434,35 +436,67 @@
 
                 </div>
 
-                <!-- Tabel Rekap Hasil Penilaian -->
-                <div class="glass rounded-3xl p-6 space-y-4">
+                <!-- Panel Khusus Admin: Peringkat 1 & 2 Terbaik Masing-Masing Kelas -->
+                <div id="adminTopRanksPanel" class="hidden glass rounded-3xl p-5 sm:p-6 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-purple-200/50 pb-3">
+                        <div>
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-pink-600">Ringkasan Prestasi Admin</span>
+                            <h2 class="text-lg font-extrabold text-purple-950">Peringkat 1 & 2 Terbaik Masing-Masing Kelas</h2>
+                        </div>
+                        <span id="adminTopRanksCount" class="text-xs font-bold px-3 py-1 rounded-full bg-white/85 text-purple-800 border border-white">
+                            0 Kelas
+                        </span>
+                    </div>
+                    <div id="adminTopRanksGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div class="col-span-full text-center py-6 text-xs text-slate-500">
+                            Belum ada data peringkat kelas.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tabel Rekap Hasil Penilaian (Tampilan 1 Halaman Tanpa Kolom Waktu) -->
+                <div class="glass rounded-3xl p-4 sm:p-6 space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-3">
-                        <h2 class="text-lg font-extrabold text-purple-950">Rekap Hasil Penilaian</h2>
-                        <span class="text-xs font-semibold text-slate-600" id="rekapNilaiFilterInfo">Menampilkan kelas sesuai akses akun</span>
+                        <div>
+                            <h2 class="text-lg font-extrabold text-purple-950">Rekap Hasil Penilaian</h2>
+                            <span class="text-xs font-semibold text-slate-600" id="rekapNilaiFilterInfo">Menampilkan kelas sesuai akses akun</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div id="adminRekapFilterWrapper" class="hidden items-center gap-1.5">
+                                <label for="adminFilterRekapKelas" class="text-xs font-bold text-slate-700">Filter:</label>
+                                <select id="adminFilterRekapKelas"
+                                    class="px-3 py-1.5 rounded-xl border border-purple-200/80 bg-white/85 text-xs font-bold text-purple-900 outline-none">
+                                    <option value="ALL">Semua Kelas</option>
+                                </select>
+                            </div>
+                            <button type="button" onclick="exportGradesToCsv()"
+                                class="px-4 py-2 rounded-2xl text-xs font-extrabold bg-gradient-to-r from-sky-600 to-purple-600 hover:opacity-95 text-white shadow-sm transition">
+                                Unduh Rekap (CSV)
+                            </button>
+                        </div>
                     </div>
 
-                    <div class="overflow-x-auto rounded-2xl border border-white bg-white/75">
-                        <table class="w-full text-left border-collapse text-xs">
+                    <div class="rounded-2xl border border-white bg-white/80 overflow-hidden">
+                        <table class="w-full text-left border-collapse text-[11px] table-fixed">
                             <thead>
-                                <tr class="bg-gradient-to-r from-purple-100/80 via-pink-100/80 to-sky-100/80 text-purple-950 border-b border-purple-200/60">
-                                    <th class="p-3 font-extrabold">Waktu</th>
-                                    <th class="p-3 font-extrabold">Kelas</th>
-                                    <th class="p-3 font-extrabold">Anggota Kelompok</th>
-                                    <th class="p-3 font-extrabold text-center">1. Tema</th>
-                                    <th class="p-3 font-extrabold text-center">2. Konten</th>
-                                    <th class="p-3 font-extrabold text-center">3. Speaking</th>
-                                    <th class="p-3 font-extrabold text-center">4. Kreatif</th>
-                                    <th class="p-3 font-extrabold text-center">5. Teknis</th>
-                                    <th class="p-3 font-extrabold text-center">6. Orisinal</th>
-                                    <th class="p-3 font-extrabold text-center">Total</th>
-                                    <th class="p-3 font-extrabold">Predikat</th>
-                                    <th class="p-3 font-extrabold">Catatan</th>
-                                    <th class="p-3 font-extrabold">Penilai</th>
+                                <tr class="bg-gradient-to-r from-purple-100/90 via-pink-100/90 to-sky-100/90 text-purple-950 border-b border-purple-200/60">
+                                    <th class="py-2 px-1.5 font-extrabold w-[6%]">Kelas</th>
+                                    <th class="py-2 px-2 font-extrabold w-[22%]">Anggota Kelompok</th>
+                                    <th class="py-2 px-1 font-extrabold text-center w-[5%]" title="1. Kesesuaian Tema">Tema</th>
+                                    <th class="py-2 px-1 font-extrabold text-center w-[5%]" title="2. Kualitas Konten">Konten</th>
+                                    <th class="py-2 px-1 font-extrabold text-center w-[5%]" title="3. Public Speaking">Speak</th>
+                                    <th class="py-2 px-1 font-extrabold text-center w-[5%]" title="4. Kreativitas">Kreatif</th>
+                                    <th class="py-2 px-1 font-extrabold text-center w-[5%]" title="5. Kualitas Teknis">Teknis</th>
+                                    <th class="py-2 px-1 font-extrabold text-center w-[5%]" title="6. Orisinalitas">Orisinal</th>
+                                    <th class="py-2 px-1 font-extrabold text-center w-[6%]">Total</th>
+                                    <th class="py-2 px-1.5 font-extrabold w-[12%]">Predikat</th>
+                                    <th class="py-2 px-2 font-extrabold w-[14%]">Catatan</th>
+                                    <th class="py-2 px-1.5 font-extrabold w-[10%]">Penilai</th>
                                 </tr>
                             </thead>
                             <tbody id="gradesTableBody" class="divide-y divide-purple-100/70">
                                 <tr>
-                                    <td colspan="13" class="p-6 text-center text-slate-500">Belum ada data penilaian.</td>
+                                    <td colspan="12" class="p-6 text-center text-slate-500">Belum ada data penilaian.</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -473,6 +507,27 @@
         </section>
 
     </main>
+
+    <!-- Modal Konfirmasi Kustom -->
+    <div id="customConfirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="glass-strong rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-white">
+            <h3 id="confirmModalTitle" class="text-lg font-extrabold text-purple-950">Konfirmasi</h3>
+            <p id="confirmModalMessage" class="text-xs sm:text-sm text-slate-700 whitespace-pre-line leading-relaxed"></p>
+            <div class="flex justify-end gap-2.5 pt-2">
+                <button type="button" id="confirmModalCancelBtn"
+                    class="px-4 py-2 rounded-2xl text-xs font-bold bg-white/80 hover:bg-white text-slate-700 border border-purple-100 transition">
+                    Batal
+                </button>
+                <button type="button" id="confirmModalOkBtn"
+                    class="px-4 py-2 rounded-2xl text-xs font-extrabold bg-gradient-to-r from-pink-600 to-purple-600 hover:opacity-95 text-white shadow-sm transition">
+                    Ya, Lanjutkan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifikasi -->
+    <div id="customToast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm glass-strong rounded-2xl px-4 py-3 text-xs font-bold text-purple-950 border border-white shadow-xl"></div>
 
     <footer class="relative z-10 text-center py-6 text-xs text-slate-600 mt-10">
         &copy; 2026 Algian Manggara, S.Agr &bull; SMP Negeri 8 Cikarang Utara
@@ -566,6 +621,7 @@
         function saveBrowserCache(data, markNewVideos = true) {
             const nextSubs = Array.isArray(data.submissions) ? data.submissions : [];
             const nextKeys = nextSubs.map(sub => getSubmissionKey(sub));
+            const nextKeySet = new Set(nextKeys);
 
             if (markNewVideos) {
                 newlyAddedKeys = new Set();
@@ -582,17 +638,26 @@
                 newlyAddedKeys = validNew;
             }
 
+            const activeLinks = new Set(nextSubs.map(sub => String(sub.link || '').trim()).filter(Boolean));
+            const nextEmbedCache = {};
             nextSubs.forEach(sub => {
-                const emb = computeDriveEmbedUrl(sub.link);
-                if (emb) {
-                    embedUrlCache[sub.link] = { url: emb, _isCachedEmbed: true };
+                const cleanUrl = String(sub.link || '').trim();
+                const emb = computeDriveEmbedUrl(cleanUrl);
+                if (cleanUrl && emb) {
+                    nextEmbedCache[cleanUrl] = { url: emb, _isCachedEmbed: true };
                 }
             });
+            Object.keys(embedUrlCache).forEach(oldUrl => {
+                if (activeLinks.has(oldUrl) && !nextEmbedCache[oldUrl]) {
+                    nextEmbedCache[oldUrl] = embedUrlCache[oldUrl];
+                }
+            });
+            embedUrlCache = nextEmbedCache;
             saveEmbedCache();
 
-            previouslyCachedKeys = new Set(nextKeys);
+            previouslyCachedKeys = nextKeySet;
             try {
-                localStorage.setItem(CACHE_SEEN_VIDEOS_KEY, JSON.stringify(nextKeys));
+                localStorage.setItem(CACHE_SEEN_VIDEOS_KEY, JSON.stringify(Array.from(nextKeySet)));
                 localStorage.setItem(CACHE_DATA_KEY, JSON.stringify({
                     updatedAt: Date.now(),
                     data: data
@@ -632,6 +697,51 @@
                 .replace(/'/g, '&#39;');
         }
 
+        let toastTimer = null;
+        function showToastNotice(message, isError = false) {
+            const toast = document.getElementById('customToast');
+            if (!toast) return;
+            toast.textContent = message;
+            toast.className = isError
+                ? 'fixed bottom-5 right-5 z-50 max-w-sm rounded-2xl px-4 py-3 text-xs font-bold bg-pink-100/95 text-pink-900 border border-pink-200 shadow-xl'
+                : 'fixed bottom-5 right-5 z-50 max-w-sm glass-strong rounded-2xl px-4 py-3 text-xs font-bold text-purple-950 border border-white shadow-xl';
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3500);
+        }
+
+        function showConfirmDialog(title, message, okLabel = 'Ya, Hapus') {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('customConfirmModal');
+                const titleEl = document.getElementById('confirmModalTitle');
+                const msgEl = document.getElementById('confirmModalMessage');
+                const okBtn = document.getElementById('confirmModalOkBtn');
+                const cancelBtn = document.getElementById('confirmModalCancelBtn');
+
+                titleEl.textContent = title;
+                msgEl.textContent = message;
+                okBtn.textContent = okLabel;
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+
+                const cleanup = (result) => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                    okBtn.removeEventListener('click', onOk);
+                    cancelBtn.removeEventListener('click', onCancel);
+                    resolve(result);
+                };
+
+                const onOk = () => cleanup(true);
+                const onCancel = () => cleanup(false);
+
+                okBtn.addEventListener('click', onOk);
+                cancelBtn.addEventListener('click', onCancel);
+            });
+        }
+
         function switchTab(tabName) {
             const secGaleri = document.getElementById('sectionGaleri');
             const secNilai = document.getElementById('sectionPenilaian');
@@ -660,6 +770,17 @@
                 return `https://drive.google.com/file/d/${match[0]}/preview`;
             }
             return null;
+        }
+
+        function isValidGoogleDriveLink(url) {
+            try {
+                const parsed = new URL(String(url || '').trim());
+                const isDriveHost = parsed.hostname === 'drive.google.com' || parsed.hostname.endsWith('.drive.google.com');
+                const hasFileId = Boolean(computeDriveEmbedUrl(url));
+                return (parsed.protocol === 'https:' || parsed.protocol === 'http:') && isDriveHost && hasFileId;
+            } catch (_) {
+                return false;
+            }
         }
 
         function getDriveEmbedInfo(url) {
@@ -742,6 +863,20 @@
 
                 div.appendChild(badge);
                 div.appendChild(select);
+
+                if (i > 0 && i === jumlahSlot - 1 && jumlahSlot > 1) {
+                    const removeBtn = document.createElement('button');
+                    removeBtn.type = 'button';
+                    removeBtn.title = 'Hapus slot anggota terakhir';
+                    removeBtn.className = 'w-10 h-10 flex items-center justify-center rounded-xl bg-pink-100/90 hover:bg-pink-200 text-pink-800 font-extrabold text-sm border border-white shrink-0 transition';
+                    removeBtn.textContent = '−';
+                    removeBtn.addEventListener('click', () => {
+                        jumlahSlot = Math.max(1, jumlahSlot - 1);
+                        renderAnggotaSlots();
+                    });
+                    div.appendChild(removeBtn);
+                }
+
                 anggotaContainer.appendChild(div);
             }
 
@@ -834,11 +969,17 @@
         function renderGallery() {
             const grid = document.getElementById('galleryGrid');
             const filterKelas = filterGaleriSelect.value;
+            const searchQuery = String(document.getElementById('searchGaleriAnggota')?.value || '').trim().toLowerCase();
             const subInfo = document.getElementById('gallerySubInfo');
 
-            const filtered = filterKelas === 'ALL'
-                ? appData.submissions
-                : appData.submissions.filter(item => item.kelas === filterKelas);
+            const filtered = appData.submissions.filter(item => {
+                const matchKelas = filterKelas === 'ALL' || item.kelas === filterKelas;
+                if (!matchKelas) return false;
+                if (!searchQuery) return true;
+                const anggotaList = Array.isArray(item.anggota) ? item.anggota : [];
+                const textGabungan = `${anggotaList.join(' ')} ${item.anggotaText || ''} ${item.kelas || ''}`.toLowerCase();
+                return textGabungan.includes(searchQuery);
+            });
 
             const newCount = newlyAddedKeys.size;
             if (subInfo) {
@@ -859,10 +1000,17 @@
                 const subKey = getSubmissionKey(item);
                 const isNewVideo = newlyAddedKeys.has(subKey);
                 const embedInfo = getDriveEmbedInfo(item.link);
-                const loadingAttr = isNewVideo ? 'eager' : 'lazy';
 
                 const videoPlayer = embedInfo.url
-                    ? `<iframe src="${escapeHtml(embedInfo.url)}" loading="${loadingAttr}" class="w-full h-52 bg-slate-900" allow="autoplay; fullscreen" allowfullscreen></iframe>`
+                    ? `<div class="video-player-slot w-full h-52 bg-gradient-to-br from-slate-900 via-purple-950 to-slate-900 text-white flex flex-col items-center justify-center gap-3 p-4 text-center">
+                        <p class="text-xs text-slate-200 max-w-xs">
+                            Preview video dihemat agar galeri tetap ringan. Klik tombol di bawah untuk memuat player.
+                        </p>
+                        <button type="button" data-embed-url="${escapeHtml(embedInfo.url)}"
+                            class="btn-load-preview px-4 py-2 rounded-2xl text-xs font-extrabold bg-gradient-to-r from-purple-500 via-pink-500 to-sky-500 hover:opacity-95 text-white shadow-md transition">
+                            &#9654; Putar Preview
+                        </button>
+                       </div>`
                     : `<div class="w-full h-52 bg-gradient-to-br from-purple-900/90 to-sky-900/90 text-white flex items-center justify-center text-xs p-4 text-center">
                         Preview tidak tersedia. Klik tautan di bawah untuk membuka video.
                        </div>`;
@@ -967,26 +1115,28 @@
 
         async function handleDeleteSubmissionByKey(subKey) {
             const target = findSubmissionByKey(subKey);
-            if (!target) {
-                alert('Data tugas tidak ditemukan. Silakan muat ulang data.');
-                return;
-            }
+         if (!target) {
+             showToastNotice('Data tugas tidak ditemukan. Silakan muat ulang data.', true);
+             return;
+         }
 
-            const kelas = target.kelas;
-            const link = target.link;
-            const rowIndex = Number(target.rowIndex || 0);
-            const anggotaSummary = (target.anggota || []).join(', ');
+         const kelas = target.kelas;
+         const link = target.link;
+         const rowIndex = Number(target.rowIndex || 0);
+         const anggotaSummary = (target.anggota || []).join(', ');
 
-            if (!evalSession || !canManageClass(kelas)) {
-                alert('Silakan login sebagai Guru kelas terkait atau Admin terlebih dahulu.');
-                switchTab('penilaian');
-                return;
-            }
+         if (!evalSession || !canManageClass(kelas)) {
+             showToastNotice('Silakan login sebagai Guru kelas terkait atau Admin terlebih dahulu.', true);
+             switchTab('penilaian');
+             return;
+         }
 
-            const ok = confirm(
-                `Hapus tugas upload ini?\n\nKelas: ${kelas}\nAnggota: ${anggotaSummary}\n\nData tugas di spreadsheet akan dihapus dan nama anggota akan terbuka kembali agar siswa bisa upload ulang.`
-            );
-            if (!ok) return;
+         const ok = await showConfirmDialog(
+             'Hapus Tugas Kelompok?',
+             `Kelas: ${kelas}\nAnggota: ${anggotaSummary}\n\nData tugas di spreadsheet akan dihapus dan nama anggota akan terbuka kembali agar siswa bisa upload ulang.`,
+             'Ya, Hapus Tugas'
+         );
+         if (!ok) return;
 
             const notice = document.getElementById('manageActionNotice');
             notice.className = 'rounded-2xl p-4 text-sm bg-purple-100/80 text-purple-950 border border-white block';
@@ -1026,6 +1176,16 @@
         }
 
         document.addEventListener('click', function(e) {
+            const previewBtn = e.target.closest('.btn-load-preview');
+            if (previewBtn) {
+                const embedUrl = previewBtn.getAttribute('data-embed-url');
+                const slot = previewBtn.closest('.video-player-slot');
+                if (embedUrl && slot) {
+                    slot.outerHTML = `<iframe src="${escapeHtml(embedUrl)}" class="w-full h-52 bg-slate-900" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+                }
+                return;
+            }
+
             const btn = e.target.closest('.btn-hapus-tugas');
             if (!btn) return;
             const key = btn.getAttribute('data-delete-key');
@@ -1088,6 +1248,7 @@
             document.getElementById('loginPanel').classList.remove('hidden');
             document.getElementById('gradeStatusBox').classList.add('hidden');
             document.getElementById('manageActionNotice').classList.add('hidden');
+            document.getElementById('adminTopRanksPanel').classList.add('hidden');
             renderGallery();
         }
 
@@ -1101,25 +1262,84 @@
                 opt.textContent = `Kelas ${k}`;
                 gradeKelasSelect.appendChild(opt);
             });
+
+            const adminFilterWrapper = document.getElementById('adminRekapFilterWrapper');
+            const adminFilterSelect = document.getElementById('adminFilterRekapKelas');
+            if (evalSession.role === 'ADMIN') {
+                adminFilterWrapper.classList.remove('hidden');
+                adminFilterWrapper.classList.add('flex');
+                adminFilterSelect.innerHTML = '<option value="ALL">Semua Kelas</option>';
+                evalSession.allowedClasses.forEach(k => {
+                    const opt = document.createElement('option');
+                    opt.value = k;
+                    opt.textContent = `Kelas ${k}`;
+                    adminFilterSelect.appendChild(opt);
+                });
+            } else {
+                adminFilterWrapper.classList.add('hidden');
+                adminFilterWrapper.classList.remove('flex');
+            }
+        }
+
+        function findExistingGradeForSubmission(sub) {
+            if (!sub || !Array.isArray(appData.grades)) return null;
+            const targetLink = String(sub.link || '').trim();
+            const targetAnggota = Array.isArray(sub.anggota) ? sub.anggota.join(', ').trim() : String(sub.anggotaText || '').trim();
+
+            for (let i = appData.grades.length - 1; i >= 0; i--) {
+                const g = appData.grades[i];
+                if (String(g.kelas || '').trim() !== String(sub.kelas || '').trim()) continue;
+                const gLink = String(g.link || '').trim();
+                const gAnggota = String(g.anggotaText || '').trim();
+                if ((targetLink && gLink && targetLink === gLink) || (targetAnggota && gAnggota === targetAnggota)) {
+                    return g;
+                }
+            }
+            return null;
+        }
+
+        function resetGradeInputsToDefault() {
+            const defaults = { a1: 14, a2: 14, a3: 14, a4: 14, a5: 15, a6: 15 };
+            Object.entries(defaults).forEach(([id, val]) => {
+                const el = document.getElementById(id);
+                if (el) el.value = String(val);
+            });
+            const catEl = document.getElementById('catatanGuru');
+            if (catEl) catEl.value = '';
+            recalculateGrade(false);
         }
 
         function populateGradeKelompokDropdown() {
             if (!evalSession) return;
             const kelas = document.getElementById('gradeKelas').value;
             const kelompokSelect = document.getElementById('gradeKelompok');
+            const currentSelectedKey = kelompokSelect.value;
             const filteredSubs = appData.submissions.filter(s => s.kelas === kelas);
 
             kelompokSelect.innerHTML = '<option value="">-- Pilih kelompok yang sudah upload --</option>';
-            filteredSubs.forEach((sub, idx) => {
+            filteredSubs.forEach((sub) => {
+                const subKey = getSubmissionKey(sub);
                 const opt = document.createElement('option');
-                opt.value = String(idx);
-                opt.textContent = `${sub.anggota[0] || 'Kelompok'} (${sub.anggota.length} anggota)`;
+                opt.value = subKey;
+                const ketua = (sub.anggota && sub.anggota[0]) ? sub.anggota[0] : 'Kelompok';
+                const jumlahAnggota = Array.isArray(sub.anggota) ? sub.anggota.length : 0;
+                const existingGrade = findExistingGradeForSubmission(sub);
+                const statusLabel = existingGrade
+                    ? `✓ Sudah Dinilai (${existingGrade.total})`
+                    : '• Belum Dinilai';
+                opt.textContent = `${ketua} (${jumlahAnggota} anggota) — ${statusLabel}`;
                 kelompokSelect.appendChild(opt);
             });
 
-            document.getElementById('selectedGroupInfo').classList.add('hidden');
-            document.getElementById('gradeVideoPreviewBox').innerHTML =
-                'Pilih kelompok pada form penilaian untuk menampilkan preview video di sini.';
+            if (currentSelectedKey && filteredSubs.some(sub => getSubmissionKey(sub) === currentSelectedKey)) {
+                kelompokSelect.value = currentSelectedKey;
+                kelompokSelect.dispatchEvent(new Event('change'));
+            } else {
+                document.getElementById('selectedGroupInfo').classList.add('hidden');
+                document.getElementById('gradeVideoPreviewBox').innerHTML =
+                    'Pilih kelompok pada form penilaian untuk menampilkan preview video di sini.';
+                resetGradeInputsToDefault();
+            }
         }
 
         document.getElementById('gradeKelas').addEventListener('change', () => {
@@ -1127,23 +1347,42 @@
             renderManageSubmissionsTable();
             renderGradesTable();
         });
-
+const adminFilterRekapEl = document.getElementById('adminFilterRekapKelas');
+        if (adminFilterRekapEl) {
+            adminFilterRekapEl.addEventListener('change', renderGradesTable);
+        }
         document.getElementById('gradeKelompok').addEventListener('change', function() {
-            const kelas = document.getElementById('gradeKelas').value;
-            const filteredSubs = appData.submissions.filter(s => s.kelas === kelas);
-            const selected = filteredSubs[Number(this.value)];
+            const selected = findSubmissionByKey(this.value);
             const infoBox = document.getElementById('selectedGroupInfo');
             const previewBox = document.getElementById('gradeVideoPreviewBox');
 
             if (!selected) {
                 infoBox.classList.add('hidden');
                 previewBox.innerHTML = 'Pilih kelompok pada form penilaian untuk menampilkan preview video di sini.';
+                resetGradeInputsToDefault();
                 return;
             }
 
+            const existingGrade = findExistingGradeForSubmission(selected);
+            if (existingGrade) {
+                document.getElementById('a1').value = String(existingGrade.a1 ?? 14);
+                document.getElementById('a2').value = String(existingGrade.a2 ?? 14);
+                document.getElementById('a3').value = String(existingGrade.a3 ?? 14);
+                document.getElementById('a4').value = String(existingGrade.a4 ?? 14);
+                document.getElementById('a5').value = String(existingGrade.a5 ?? 15);
+                document.getElementById('a6').value = String(existingGrade.a6 ?? 15);
+                document.getElementById('catatanGuru').value = existingGrade.catatan || '';
+                recalculateGrade(true);
+            } else {
+                resetGradeInputsToDefault();
+            }
+
             infoBox.classList.remove('hidden');
+            const statusNilaiTag = existingGrade
+                ? ` | Status: Sudah dinilai (${existingGrade.total} - ${existingGrade.predikat})`
+                : ' | Status: Belum dinilai';
             document.getElementById('groupMembersPreview').textContent =
-                `Anggota: ${selected.anggota.join(', ')}`;
+                `Anggota: ${(selected.anggota || []).join(', ')}${statusNilaiTag}`;
             document.getElementById('groupVideoLinkPreview').href = selected.link;
 
             const embedInfo = getDriveEmbedInfo(selected.link);
@@ -1152,22 +1391,26 @@
                 : 'Link tidak mendukung embed langsung. Klik "Buka Link Video di Tab Baru".';
         });
 
-        function readClamped(id, min, max) {
+        function readClamped(id, min, max, syncInput = false) {
             const el = document.getElementById(id);
             let v = Number(el.value);
-            if (isNaN(v)) v = min;
+            if (el.value === '' || Number.isNaN(v)) v = min;
             if (v < min) v = min;
             if (v > max) v = max;
+            v = Math.round(v);
+            if (syncInput) {
+                el.value = String(v);
+            }
             return v;
         }
 
-        function recalculateGrade() {
-            const a1 = readClamped('a1', 10, 16);
-            const a2 = readClamped('a2', 10, 16);
-            const a3 = readClamped('a3', 10, 16);
-            const a4 = readClamped('a4', 10, 16);
-            const a5 = readClamped('a5', 10, 18);
-            const a6 = readClamped('a6', 10, 18);
+        function recalculateGrade(syncInputs = false) {
+            const a1 = readClamped('a1', 10, 16, syncInputs);
+            const a2 = readClamped('a2', 10, 16, syncInputs);
+            const a3 = readClamped('a3', 10, 16, syncInputs);
+            const a4 = readClamped('a4', 10, 16, syncInputs);
+            const a5 = readClamped('a5', 10, 18, syncInputs);
+            const a6 = readClamped('a6', 10, 18, syncInputs);
             const total = a1 + a2 + a3 + a4 + a5 + a6;
 
             let predikat = "Perlu Bimbingan (D)";
@@ -1179,29 +1422,45 @@
             document.getElementById('calcPredikat').textContent = predikat;
         }
 
+        [
+            { id: 'a1', min: 10, max: 16 },
+            { id: 'a2', min: 10, max: 16 },
+            { id: 'a3', min: 10, max: 16 },
+            { id: 'a4', min: 10, max: 16 },
+            { id: 'a5', min: 10, max: 18 },
+            { id: 'a6', min: 10, max: 18 }
+        ].forEach(({ id, min, max }) => {
+            const inputEl = document.getElementById(id);
+            if (!inputEl) return;
+            inputEl.addEventListener('blur', () => {
+                readClamped(id, min, max, true);
+                recalculateGrade(false);
+            });
+        });
+
         document.getElementById('gradeForm').addEventListener('submit', async function(e) {
             e.preventDefault();
             if (!evalSession) return;
 
             const kelas = document.getElementById('gradeKelas').value;
-            const filteredSubs = appData.submissions.filter(s => s.kelas === kelas);
-            const selected = filteredSubs[Number(document.getElementById('gradeKelompok').value)];
+            const selectedKey = document.getElementById('gradeKelompok').value;
+            const selected = findSubmissionByKey(selectedKey);
 
-            if (!selected) {
-                alert('Silakan pilih kelompok terlebih dahulu.');
-                return;
-            }
+            if (!selected || selected.kelas !== kelas) {
+             showToastNotice('Silakan pilih kelompok yang valid terlebih dahulu.', true);
+             return;
+         }
 
             const payload = {
                 kelas: kelas,
                 anggotaText: selected.anggota.join(', '),
                 link: selected.link,
-                a1: readClamped('a1', 10, 16),
-                a2: readClamped('a2', 10, 16),
-                a3: readClamped('a3', 10, 16),
-                a4: readClamped('a4', 10, 16),
-                a5: readClamped('a5', 10, 18),
-                a6: readClamped('a6', 10, 18),
+                a1: readClamped('a1', 10, 16, true),
+                a2: readClamped('a2', 10, 16, true),
+                a3: readClamped('a3', 10, 16, true),
+                a4: readClamped('a4', 10, 16, true),
+                a5: readClamped('a5', 10, 18, true),
+                a6: readClamped('a6', 10, 18, true),
                 catatan: document.getElementById('catatanGuru').value.trim()
             };
 
@@ -1223,7 +1482,7 @@
                     saveBrowserCache(appData, false);
                     gStatus.className = 'rounded-2xl p-3.5 text-sm bg-sky-100/80 text-sky-950 border border-white block';
                     gStatus.textContent = 'Nilai berhasil dihitung dan disimpan ke sheet Hasil_Penilaian!';
-                    document.getElementById('catatanGuru').value = '';
+                    populateGradeKelompokDropdown();
                     renderGradesTable();
                 } else {
                     gStatus.className = 'rounded-2xl p-3.5 text-sm bg-pink-100/80 text-pink-900 border border-pink-200 block';
@@ -1237,46 +1496,200 @@
             }
         });
 
+        function getDeduplicatedLatestGrades(gradesList) {
+            const map = new Map();
+            (gradesList || []).forEach(g => {
+                const key = `${String(g.kelas || '').trim()}::${String(g.link || g.anggotaText || '').trim()}`;
+                map.set(key, g);
+            });
+            return Array.from(map.values());
+        }
+
+        function renderAdminTopRanks() {
+            const panel = document.getElementById('adminTopRanksPanel');
+            const grid = document.getElementById('adminTopRanksGrid');
+            const countBadge = document.getElementById('adminTopRanksCount');
+
+            if (!evalSession || evalSession.role !== 'ADMIN') {
+                panel.classList.add('hidden');
+                return;
+            }
+
+            panel.classList.remove('hidden');
+            const latestGrades = getDeduplicatedLatestGrades(appData.grades);
+            const classesList = (evalSession.allowedClasses && evalSession.allowedClasses.length)
+                ? evalSession.allowedClasses
+                : Array.from(new Set(latestGrades.map(g => g.kelas))).sort();
+
+            countBadge.textContent = `${classesList.length} Kelas`;
+
+            if (classesList.length === 0) {
+                grid.innerHTML = '<div class="col-span-full text-center py-6 text-xs text-slate-500">Belum ada kelas terdaftar.</div>';
+                return;
+            }
+
+            grid.innerHTML = classesList.map(kelas => {
+                const classGrades = latestGrades
+                    .filter(g => String(g.kelas || '').trim() === String(kelas).trim())
+                    .sort((a, b) => Number(b.total || 0) - Number(a.total || 0));
+
+                const topTwo = classGrades.slice(0, 2);
+
+                const rankRows = topTwo.length === 0
+                    ? '<p class="text-xs text-slate-500 italic py-2">Belum ada kelompok yang dinilai di kelas ini.</p>'
+                    : topTwo.map((item, idx) => {
+                        const isFirst = idx === 0;
+                        const medalBadge = isFirst
+                            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-gradient-to-r from-amber-400 to-yellow-500 text-amber-950 shadow-xs shrink-0">Peringkat 1</span>'
+                            : '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-gradient-to-r from-slate-200 to-sky-200 text-slate-800 shrink-0">Peringkat 2</span>';
+
+                        return `
+                            <div class="p-2.5 rounded-2xl bg-white/85 border border-white space-y-1">
+                                <div class="flex items-center justify-between gap-2">
+                                    ${medalBadge}
+                                    <span class="text-xs font-extrabold text-purple-900">Skor: ${escapeHtml(item.total)} <span class="text-[10px] font-bold text-pink-700">(${escapeHtml(item.predikat)})</span></span>
+                                </div>
+                                <p class="text-xs font-semibold text-slate-800 leading-snug break-words">
+                                    ${escapeHtml(item.anggotaText)}
+                                </p>
+                            </div>
+                        `;
+                    }).join('');
+
+                return `
+                    <div class="rounded-2xl bg-gradient-to-br from-purple-50/90 via-pink-50/85 to-sky-50/90 border border-white p-4 space-y-2.5 shadow-sm">
+                        <div class="flex items-center justify-between border-b border-purple-200/50 pb-2">
+                            <span class="text-sm font-extrabold text-purple-950">Kelas ${escapeHtml(kelas)}</span>
+                            <span class="text-[11px] font-bold text-slate-600">${classGrades.length} dinilai</span>
+                        </div>
+                        <div class="space-y-2">
+                            ${rankRows}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
         function renderGradesTable() {
             if (!evalSession) return;
+            renderAdminTopRanks();
+
             const tbody = document.getElementById('gradesTableBody');
             const selectedKelas = document.getElementById('gradeKelas').value;
+            const adminFilterKelas = document.getElementById('adminFilterRekapKelas')?.value || 'ALL';
 
-            const visibleGrades = appData.grades.filter(g => {
+            const visibleGrades = (appData.grades || []).filter(g => {
+                if (!evalSession.allowedClasses.includes(g.kelas)) return false;
+                if (evalSession.role === 'ADMIN') {
+                    return adminFilterKelas === 'ALL' || g.kelas === adminFilterKelas;
+                }
+                if (selectedKelas) return g.kelas === selectedKelas;
+                return true;
+            });
+
+            if (evalSession.role === 'ADMIN') {
+                document.getElementById('rekapNilaiFilterInfo').textContent =
+                    adminFilterKelas === 'ALL'
+                        ? `Akses Admin: menampilkan semua kelas (${visibleGrades.length} data)`
+                        : `Akses Admin: menampilkan Kelas ${adminFilterKelas} (${visibleGrades.length} data)`;
+            } else {
+                document.getElementById('rekapNilaiFilterInfo').textContent =
+                    `Akses Kelas ${selectedKelas} (${visibleGrades.length} data)`;
+            }
+
+            if (visibleGrades.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="12" class="p-6 text-center text-slate-500">Belum ada hasil penilaian untuk kelas ini.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = visibleGrades.map(g => `
+                <tr class="hover:bg-purple-50/60 transition align-top">
+                    <td class="py-2 px-1.5 font-extrabold text-purple-800 break-words">${escapeHtml(g.kelas)}</td>
+                    <td class="py-2 px-2 font-semibold text-slate-800 break-words leading-snug">${escapeHtml(g.anggotaText)}</td>
+                    <td class="py-2 px-1 text-center">${g.a1}</td>
+                    <td class="py-2 px-1 text-center">${g.a2}</td>
+                    <td class="py-2 px-1 text-center">${g.a3}</td>
+                    <td class="py-2 px-1 text-center">${g.a4}</td>
+                    <td class="py-2 px-1 text-center">${g.a5}</td>
+                    <td class="py-2 px-1 text-center">${g.a6}</td>
+                    <td class="py-2 px-1 text-center font-extrabold text-purple-900 bg-purple-50/50">${g.total}</td>
+                    <td class="py-2 px-1.5 font-bold text-pink-700 break-words leading-snug">${escapeHtml(g.predikat)}</td>
+                    <td class="py-2 px-2 text-slate-600 break-words leading-snug">${escapeHtml(g.catatan || '-')}</td>
+                    <td class="py-2 px-1.5 text-slate-500 break-words leading-snug">${escapeHtml(g.penilai)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function csvEscape(val) {
+            const str = String(val ?? '').replace(/\r?\n/g, ' ');
+            return `"${str.replace(/"/g, '""')}"`;
+        }
+
+        function exportGradesToCsv() {
+            if (!evalSession) {
+                showToastNotice('Silakan login terlebih dahulu untuk mengunduh rekap.', true);
+                return;
+            }
+
+            const selectedKelas = document.getElementById('gradeKelas').value;
+            const visibleGrades = (appData.grades || []).filter(g => {
                 if (!evalSession.allowedClasses.includes(g.kelas)) return false;
                 if (evalSession.role !== 'ADMIN' && selectedKelas) return g.kelas === selectedKelas;
                 return true;
             });
 
-            document.getElementById('rekapNilaiFilterInfo').textContent =
-                evalSession.role === 'ADMIN'
-                    ? 'Akses Admin: menampilkan semua kelas'
-                    : `Akses Kelas ${selectedKelas}`;
-
             if (visibleGrades.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="13" class="p-6 text-center text-slate-500">Belum ada hasil penilaian untuk kelas ini.</td></tr>';
+                showToastNotice('Belum ada data penilaian yang dapat diunduh.', true);
                 return;
             }
 
-            tbody.innerHTML = visibleGrades.map(g => `
-                <tr class="hover:bg-purple-50/50 transition">
-                    <td class="p-3 whitespace-nowrap text-slate-500">${escapeHtml(g.waktu)}</td>
-                    <td class="p-3 font-extrabold text-purple-800">${escapeHtml(g.kelas)}</td>
-                    <td class="p-3 font-semibold text-slate-800">${escapeHtml(g.anggotaText)}</td>
-                    <td class="p-3 text-center">${g.a1}</td>
-                    <td class="p-3 text-center">${g.a2}</td>
-                    <td class="p-3 text-center">${g.a3}</td>
-                    <td class="p-3 text-center">${g.a4}</td>
-                    <td class="p-3 text-center">${g.a5}</td>
-                    <td class="p-3 text-center">${g.a6}</td>
-                    <td class="p-3 text-center font-extrabold text-purple-900">${g.total}</td>
-                    <td class="p-3 font-bold text-pink-700">${escapeHtml(g.predikat)}</td>
-                    <td class="p-3 text-slate-600">${escapeHtml(g.catatan)}</td>
-                    <td class="p-3 text-slate-500">${escapeHtml(g.penilai)}</td>
-                </tr>
-            `).join('');
-        }
+            const headers = [
+                'Waktu',
+                'Kelas',
+                'Anggota Kelompok',
+                '1. Kesesuaian Tema',
+                '2. Kualitas Konten',
+                '3. Public Speaking',
+                '4. Kreativitas',
+                '5. Kualitas Teknis',
+                '6. Orisinalitas & Kolaborasi',
+                'Total Nilai',
+                'Predikat',
+                'Catatan Guru',
+                'Penilai'
+            ];
 
+            const rows = visibleGrades.map(g => [
+                g.waktu,
+                g.kelas,
+                g.anggotaText,
+                g.a1,
+                g.a2,
+                g.a3,
+                g.a4,
+                g.a5,
+                g.a6,
+                g.total,
+                g.predikat,
+                g.catatan,
+                g.penilai
+            ].map(csvEscape).join(','));
+
+            const csvContent = '\uFEFF' + [headers.map(csvEscape).join(','), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+
+            const labelFile = evalSession.role === 'ADMIN' ? 'Semua_Kelas' : `Kelas_${selectedKelas}`;
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Rekap_Nilai_Podcast_${labelFile}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showToastNotice(`Berhasil mengunduh ${visibleGrades.length} data penilaian.`);
+        }
         // ==================== EVENT LISTENER UTAMA ====================
         kelasSelect.addEventListener('change', () => {
             jumlahSlot = 3;
@@ -1286,14 +1699,19 @@
 
         filterGaleriSelect.addEventListener('change', renderGallery);
 
+        const searchGaleriInput = document.getElementById('searchGaleriAnggota');
+        if (searchGaleriInput) {
+            searchGaleriInput.addEventListener('input', renderGallery);
+        }
+
         tambahAnggotaBtn.addEventListener('click', () => {
-            if (jumlahSlot >= 8) {
-                alert('Maksimal 8 anggota dalam satu kelompok.');
-                return;
-            }
-            jumlahSlot++;
-            renderAnggotaSlots();
-        });
+         if (jumlahSlot >= 8) {
+             showToastNotice('Maksimal 8 anggota dalam satu kelompok.', true);
+             return;
+         }
+         jumlahSlot++;
+         renderAnggotaSlots();
+     });
 
         form.addEventListener('submit', async function(e) {
             e.preventDefault();
@@ -1304,6 +1722,13 @@
             const link = document.getElementById('driveLink').value.trim();
 
             if (!kelas || anggota.length === 0 || !link) return;
+
+            if (!isValidGoogleDriveLink(link)) {
+                statusBox.className = 'rounded-2xl p-4 text-sm bg-pink-100/80 text-pink-900 border border-pink-200 block';
+                statusBox.innerHTML = '<strong>Link tidak valid:</strong> Pastikan Anda memasukkan tautan file <strong>Google Drive</strong> yang benar (contoh: <code>https://drive.google.com/file/d/...</code>).';
+                document.getElementById('driveLink').focus();
+                return;
+            }
 
             submitBtn.disabled = true;
             btnText.textContent = 'Menyimpan Data...';
