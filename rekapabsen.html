@@ -4,7 +4,7 @@
   <link rel="icon" type="image/png" href="https://i.imgur.com/mRmw86t.jpeg">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Rekap Kehadiran Siswa - SMP Negeri 8 Cikarang Utara</title>
+  <title>Rekap Kehadiran Siswa (Mode Lihat) - SMP Negeri 8 Cikarang Utara</title>
   <style>
     :root {
       --bg-dark: #0f172a;
@@ -59,6 +59,36 @@
     .header h1 { font-size: 1.2rem; font-weight: 700; }
     .header p { font-size: 0.82rem; color: var(--text-muted); margin-top: 3px; }
 
+    .load-progress-wrap {
+      margin-top: 8px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      max-width: 420px;
+    }
+    .load-progress-wrap.show { display: flex; }
+    .load-progress-bar {
+      flex: 1;
+      height: 7px;
+      background: rgba(15, 23, 42, 0.9);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .load-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #3b82f6, #10b981);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .load-progress-text {
+      font-size: 0.72rem;
+      color: #cbd5e1;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
     .print-meta {
       display: none;
       margin-top: 6px;
@@ -87,13 +117,9 @@
 
     button:active, .btn-link:active { opacity: 0.85; transform: scale(0.98); }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-sm { padding: 5px 9px; font-size: 0.74rem; border-radius: 7px; }
     .btn-secondary { background: #334155; }
     .btn-success { background: var(--success); }
-    .btn-warning { background: var(--warning); color: #0f172a; }
-    .btn-danger { background: var(--danger); }
     .btn-purple { background: #7c3aed; }
-    .btn-info { background: #0284c7; }
 
     .stats-grid {
       display: grid;
@@ -132,7 +158,7 @@
       margin-bottom: 5px;
     }
 
-    input[type="text"], input[type="date"], input[type="month"], input[type="password"], select {
+    input[type="text"], input[type="date"], input[type="month"], select {
       width: 100%;
       background: #0f172a;
       border: 1px solid rgba(255, 255, 255, 0.15);
@@ -167,22 +193,6 @@
       border-color: var(--accent);
     }
 
-    .bulk-toolbar {
-      display: none;
-      background: rgba(30, 41, 59, 0.92);
-      border: 1px solid rgba(59, 130, 246, 0.35);
-      border-radius: 12px;
-      padding: 10px 14px;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    .bulk-toolbar.show { display: flex; }
-    .bulk-info { font-size: 0.82rem; color: #e2e8f0; }
-    .bulk-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-
     .table-card {
       background: rgba(30, 41, 59, 0.85);
       border: 1px solid var(--border);
@@ -216,7 +226,6 @@
 
     tr:hover td { background: rgba(255, 255, 255, 0.025); }
 
-    .checkbox-cell { width: 38px; text-align: center; }
     input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; accent-color: var(--accent); }
 
     .pill {
@@ -232,8 +241,6 @@
     .pill-dispensasi { background: rgba(167, 139, 250, 0.2); color: #c4b5fd; }
     .pill-alpa { background: rgba(239, 68, 68, 0.2); color: #f87171; }
     .pill-belum { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
-
-    .aksi-group { display: flex; gap: 5px; flex-wrap: wrap; }
 
     .empty-msg {
       text-align: center;
@@ -346,18 +353,9 @@
       cursor: pointer;
     }
 
-    .info-box {
-      background: rgba(15, 23, 42, 0.65);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 0.84rem;
-      line-height: 1.45;
-    }
-
     @media print {
       body { background: #fff; color: #000; padding: 0; }
-      .header-actions, .filter-card, .tabs-bar, .bulk-toolbar, .modal-backdrop, .col-aksi, .checkbox-cell { display: none !important; }
+      .header-actions, .filter-card, .tabs-bar, .modal-backdrop, .load-progress-wrap { display: none !important; }
 
       body.print-portrait .container { max-width: 100%; }
       body.print-portrait .header,
@@ -399,11 +397,6 @@
       }
       .ls-kop h2 { font-size: 11.5pt; font-weight: 800; text-transform: uppercase; letter-spacing: 0.3px; }
       .ls-kop p { font-size: 8.2pt; margin-top: 2px; }
-      .ls-section-title {
-        font-size: 8.5pt;
-        font-weight: 700;
-        margin: 8px 0 4px;
-      }
       table.ls-matrix {
         width: 100%;
         border-collapse: collapse;
@@ -462,10 +455,17 @@
     <div>
       <h1>Rekap Kehadiran Siswa</h1>
       <p id="statusInfo">Memuat data kehadiran...</p>
+      <div class="load-progress-wrap" id="loadProgressWrap">
+        <div class="load-progress-bar">
+          <div class="load-progress-fill" id="loadProgressFill"></div>
+        </div>
+        <span class="load-progress-text" id="loadProgressText">0%</span>
+      </div>
       <div class="print-meta" id="printMeta"></div>
     </div>
     <div class="header-actions">
-      <button type="button" onclick="muatData()">Refresh</button>
+      <button type="button" id="btnRefresh" onclick="muatData()">Refresh</button>
+      <button type="button" class="btn-secondary" onclick="hapusCacheLokal()" title="Hapus cache lokal dan muat ulang penuh dari server">Reset Cache</button>
       <button type="button" class="btn-purple" onclick="bukaModalCetak()">🖨️ Menu Cetak</button>
       <button type="button" class="btn-success" onclick="exportCSV()">Export CSV</button>
     </div>
@@ -526,36 +526,21 @@
     </div>
   </div>
 
-  <!-- Toolbar Absen Manual Massal (muncul di tab Belum Hadir + Mode Per Tanggal) -->
-  <div class="bulk-toolbar" id="bulkToolbar">
-    <div class="bulk-info">
-      <strong id="selectedCount">0</strong> siswa dipilih untuk absen manual pada <strong id="labelTanggalBulk">-</strong>
-    </div>
-    <div class="bulk-actions">
-      <button type="button" class="btn-info btn-sm" onclick="tandaiTerpilihHadir()">✓ Tandai Terpilih Hadir</button>
-      <button type="button" class="btn-success btn-sm" onclick="otomatisHadirkanSemua()">⚡ Otomatis Hadirkan Sisa (Belum S/I/D/A)</button>
-    </div>
-  </div>
-
   <div class="table-card">
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th class="checkbox-cell" id="thCheckbox" style="display:none;">
-              <input type="checkbox" id="checkAll" onchange="togglePilihSemua(this.checked)" title="Pilih Semua">
-            </th>
             <th style="width:46px;">No</th>
             <th>NISN</th>
             <th>Nama Siswa</th>
             <th>Kelas</th>
             <th>Tanggal</th>
             <th>Status</th>
-            <th class="col-aksi" style="width:140px;">Aksi</th>
           </tr>
         </thead>
         <tbody id="tabelBody">
-          <tr><td colspan="8" class="empty-msg">Memuat data...</td></tr>
+          <tr><td colspan="6" class="empty-msg">Memuat data...</td></tr>
         </tbody>
       </table>
     </div>
@@ -564,50 +549,12 @@
   <div class="portrait-ttd-wrap" id="portraitTtdWrap"></div>
 
   <div class="footer-note">
-    Sistem Absensi Digital • SMP Negeri 8 Cikarang Utara • Algian Manggara, S.Agr
+    Sistem Absensi Digital • Mode Lihat Rekap • SMP Negeri 8 Cikarang Utara • Algian Manggara, S.Agr
   </div>
 </div>
 
 <!-- Area Khusus Cetak Landscape -->
 <div id="landscapePrintArea"></div>
-
-<!-- Modal Entri / Edit Absensi Manual -->
-<div class="modal-backdrop" id="modalAbsen" onclick="if(event.target.id==='modalAbsen') tutupModalAbsen()">
-  <div class="modal-box">
-    <div class="modal-header">
-      <h2 id="modalAbsenTitle">Entri Absen Manual</h2>
-      <button type="button" class="btn-close" onclick="tutupModalAbsen()">✕</button>
-    </div>
-
-    <div class="info-box" id="modalAbsenInfo"></div>
-
-    <div class="field">
-      <label for="inputStatusManual">Status Kehadiran</label>
-      <select id="inputStatusManual">
-        <option value="Hadir">Hadir (H)</option>
-        <option value="Sakit">Sakit (S)</option>
-        <option value="Izin">Izin (I)</option>
-        <option value="Dispensasi">Dispensasi (D)</option>
-        <option value="Alpa">Alpa (A)</option>
-      </select>
-    </div>
-
-    <div class="field">
-      <label for="inputTanggalManual">Tanggal</label>
-      <input type="date" id="inputTanggalManual">
-    </div>
-
-    <div class="field" id="fieldKodeKonfirmasi">
-      <label for="inputKodeKonfirmasi">Kode Konfirmasi (Wajib untuk Edit)</label>
-      <input type="password" id="inputKodeKonfirmasi" placeholder="Masukkan kode konfirmasi...">
-    </div>
-
-    <div class="modal-actions">
-      <button type="button" class="btn-secondary" onclick="tutupModalAbsen()">Batal</button>
-      <button type="button" class="btn-success" id="btnSimpanAbsen" onclick="simpanAbsenManual()">Simpan</button>
-    </div>
-  </div>
-</div>
 
 <!-- Modal Menu Cetak -->
 <div class="modal-backdrop" id="modalCetak" onclick="if(event.target.id==='modalCetak') tutupModalCetak()">
@@ -681,20 +628,113 @@
 <script>
   const SUPABASE_URL = "https://cwisgbufupnyacdvrloo.supabase.co";
   const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN3aXNnYnVmdXBueWFjZHZybG9vIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUwNTE4MzQsImV4cCI6MjExMDYyNzgzNH0.pdPSv8_V8yv5e5vZM7gJIzsdTw3yu7h-j6xMPMbFTWA";
-  const KODE_KONFIRMASI = "";
+  const BATCH_SIZE = 1000;          // Jumlah baris per request bertahap (sesuai max_rows default Supabase)
+  const BATCH_DELAY_MS = 120;       // Jeda pelan antar halaman agar tidak membebani browser/server
+
+  // Nama database IndexedDB lokal (kapasitas jauh lebih besar dari localStorage 5MB)
+  const IDB_NAME = "RekapAbsenCacheDB";
+  const IDB_VERSION = 1;
+  const IDB_STORE = "kv_store";
+  const CACHE_KEY_SISWA = "siswa_v1";
+  const CACHE_KEY_ABSENSI = "absensi_v1";
+  const CACHE_KEY_META = "meta_v1";
 
   let semuaSiswa = [];
+  let siswaMap = new Map();
   let semuaAbsensi = [];
   let daftarTampil = [];
   let tabAktif = "hadir";
-  let terpilihIds = new Set();
-  let modeModalAbsen = "create"; // "create" | "edit"
-  let dataModalAktif = null;
+  let sedangMemuat = false;
 
   const NAMA_BULAN = ["", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
   const BULAN_SINGKAT = ["", "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
-  // Aman dari tanda petik satu (') maupun karakter HTML khusus
+  // ================= INDEXEDDB HELPER (CACHE LOKAL BESAR) =================
+  function bukaIDB() {
+    return new Promise((resolve, reject) => {
+      if (!('indexedDB' in window)) {
+        return reject(new Error("Browser tidak mendukung IndexedDB"));
+      }
+      const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          db.createObjectStore(IDB_STORE);
+        }
+      };
+      req.onsuccess = (e) => resolve(e.target.result);
+      req.onerror = (e) => reject(e.target.error || new Error("Gagal membuka IndexedDB"));
+    });
+  }
+
+  async function idbSet(key, val) {
+    try {
+      const db = await bukaIDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).put(val, key);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function idbGet(key) {
+    try {
+      const db = await bukaIDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, "readonly");
+        const req = tx.objectStore(IDB_STORE).get(key);
+        req.onsuccess = () => resolve(req.result ?? null);
+        req.onerror = (e) => reject(e.target.error);
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function idbClearAll() {
+    try {
+      const db = await bukaIDB();
+      return new Promise((resolve) => {
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).clear();
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      });
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function hapusCacheLokal() {
+    if (!confirm("Hapus cache lokal dan muat ulang seluruh data dari Supabase dari awal?")) return;
+    await idbClearAll();
+    semuaSiswa = [];
+    siswaMap.clear();
+    semuaAbsensi = [];
+    await muatData();
+  }
+
+  function updateProgress(persen, text) {
+    const wrap = document.getElementById('loadProgressWrap');
+    const fill = document.getElementById('loadProgressFill');
+    const label = document.getElementById('loadProgressText');
+    if (persen === null) {
+      wrap.classList.remove('show');
+      return;
+    }
+    wrap.classList.add('show');
+    fill.style.width = `${Math.max(0, Math.min(100, persen))}%`;
+    label.innerText = text || `${Math.round(persen)}%`;
+  }
+
+  function sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
   function escapeHtml(str) {
     return String(str ?? "")
       .replace(/&/g, "&amp;")
@@ -702,10 +742,6 @@
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#39;");
-  }
-
-  function escapeAttr(str) {
-    return escapeHtml(str);
   }
 
   function setDefaultPeriod() {
@@ -725,14 +761,9 @@
     return `${parseInt(m, 10)}/${parseInt(d, 10)}/${y}`;
   }
 
-  function mdyToIso(ts) {
-    const parsed = parseTimestampFull(ts);
-    return parsed ? parsed.dateKey : "";
-  }
-
   function parseTimestampFull(ts) {
     if (!ts) return null;
-    const clean = String(ts).trim().split(" ")[0];
+    const clean = String(ts).trim().split(/[ T]/)[0];
     let y, m, d;
     if (clean.includes("/")) {
       const parts = clean.split("/");
@@ -789,6 +820,34 @@
     terapkanFilter();
   }
 
+  function normalizeSiswaRow(s) {
+    return {
+      id_siswa: String(s.id_siswa || "").trim(),
+      nama_siswa: String(s.nama_siswa || "").trim(),
+      kelas: String(s.kelas || "").trim()
+    };
+  }
+
+  function normalizeAbsenRow(a) {
+    const id_siswa = String(a.id_siswa || "").trim();
+    const siswaInfo = siswaMap.get(id_siswa);
+    return {
+      id: a.id,
+      timestamp: String(a.timestamp || "").trim(),
+      id_siswa,
+      nama_siswa: String(a.nama_siswa || (siswaInfo ? siswaInfo.nama_siswa : "")).trim(),
+      status: String(a.status || "Hadir").trim(),
+      kelas: String(a.kelas || (siswaInfo ? siswaInfo.kelas : "")).trim()
+    };
+  }
+
+  function rebuildSiswaMap() {
+    siswaMap = new Map();
+    for (const s of semuaSiswa) {
+      if (s.id_siswa) siswaMap.set(s.id_siswa, s);
+    }
+  }
+
   async function fetchSupabase(endpoint, options = {}) {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/${endpoint}`, {
       ...options,
@@ -805,41 +864,146 @@
       throw new Error(`HTTP ${res.status} ${errText}`);
     }
     const text = await res.text();
-    return text ? JSON.parse(text) : null;
+    return { data: text ? JSON.parse(text) : null, headers: res.headers };
+  }
+
+  // Muat seluruh baris siswa secara bertahap per 1.000 baris
+  async function muatSiswaBertahap() {
+    const hasil = [];
+    let offset = 0;
+    while (true) {
+      const { data } = await fetchSupabase(
+        `siswa?select=id_siswa,nama_siswa,kelas&order=id_siswa.asc&limit=${BATCH_SIZE}&offset=${offset}`
+      );
+      if (!data || data.length === 0) break;
+      for (const s of data) {
+        const norm = normalizeSiswaRow(s);
+        if (norm.id_siswa) hasil.push(norm);
+      }
+      if (data.length < BATCH_SIZE) break;
+      offset += data.length;
+      await sleep(BATCH_DELAY_MS);
+    }
+    return hasil;
   }
 
   async function muatData() {
+    if (sedangMemuat) return;
+    sedangMemuat = true;
+
     const info = document.getElementById('statusInfo');
-    info.innerText = "Mengambil data dari server...";
+    const btnRefresh = document.getElementById('btnRefresh');
+    if (btnRefresh) btnRefresh.disabled = true;
+
     try {
-      const [siswaRows, absenRows] = await Promise.all([
-        fetchSupabase("siswa?select=id_siswa,nama_siswa,kelas&limit=5000"),
-        fetchSupabase("absensi?select=id,timestamp,id_siswa,nama_siswa,status,kelas&order=id.desc&limit=15000")
-      ]);
+      // 1. Tampilkan cache lokal terlebih dahulu jika tersedia (instan & siap cetak)
+      if (semuaAbsensi.length === 0) {
+        const [cachedSiswa, cachedAbsen, cachedMeta] = await Promise.all([
+          idbGet(CACHE_KEY_SISWA),
+          idbGet(CACHE_KEY_ABSENSI),
+          idbGet(CACHE_KEY_META)
+        ]);
+        if (Array.isArray(cachedSiswa) && cachedSiswa.length > 0) {
+          semuaSiswa = cachedSiswa;
+          rebuildSiswaMap();
+          isiDropdownKelas();
+        }
+        if (Array.isArray(cachedAbsen) && cachedAbsen.length > 0) {
+          semuaAbsensi = cachedAbsen;
+          isiOpsiCetak();
+          terapkanFilter();
+          const tglCache = cachedMeta?.updatedAt
+            ? new Date(cachedMeta.updatedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+            : '';
+          info.innerText = `Menampilkan ${semuaAbsensi.length.toLocaleString('id-ID')} data cache lokal${tglCache ? ' (' + tglCache + ')' : ''}, sinkronisasi bertahap dari server...`;
+        } else {
+          info.innerText = "Mengambil data siswa & absensi bertahap dari server...";
+        }
+      } else {
+        info.innerText = "Menyinkronkan data terbaru dari server...";
+      }
 
-      semuaSiswa = siswaRows.map(s => ({
-        id_siswa: String(s.id_siswa || "").trim(),
-        nama_siswa: String(s.nama_siswa || "").trim(),
-        kelas: String(s.kelas || "").trim()
-      })).filter(s => s.id_siswa);
+      // 2. Ambil master siswa bertahap & simpan ke cache lokal
+      const siswaBaru = await muatSiswaBertahap();
+      if (siswaBaru.length > 0) {
+        semuaSiswa = siswaBaru;
+        rebuildSiswaMap();
+        await idbSet(CACHE_KEY_SISWA, semuaSiswa);
+        isiDropdownKelas();
+      }
 
-      semuaAbsensi = absenRows.map(a => ({
-        id: a.id,
-        timestamp: String(a.timestamp || "").trim(),
-        id_siswa: String(a.id_siswa || "").trim(),
-        nama_siswa: String(a.nama_siswa || "").trim(),
-        status: String(a.status || "Hadir").trim(),
-        kelas: String(a.kelas || "").trim()
-      }));
+      // 3. Ambil total estimasi baris absensi di Supabase (via Content-Range)
+      let totalEstimasi = 0;
+      try {
+        const headRes = await fetch(`${SUPABASE_URL}/rest/v1/absensi?select=id&limit=1`, {
+          method: "GET",
+          headers: {
+            "apikey": SUPABASE_ANON_KEY,
+            "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+            "Prefer": "count=exact",
+            "Range": "0-0"
+          }
+        });
+        const contentRange = headRes.headers.get("content-range") || "";
+        const match = contentRange.match(/\/(\d+)$/);
+        if (match) totalEstimasi = parseInt(match[1], 10);
+      } catch (_) {}
 
-      isiDropdownKelas();
-      isiOpsiCetak();
-      terapkanFilter();
+      // 4. Ambil data absensi bertahap per 1.000 baris dari terbaru ke terlama (order=id.desc)
+      const dataAbsensiServer = [];
+      const seenIds = new Set();
+      let offset = 0;
+      let batchKe = 1;
+
+      while (true) {
+        const pct = totalEstimasi > 0
+          ? Math.min(99, Math.round((dataAbsensiServer.length / totalEstimasi) * 100))
+          : Math.min(95, batchKe * 10);
+
+        updateProgress(pct, `Tahap ${batchKe}: ${dataAbsensiServer.length.toLocaleString('id-ID')}${totalEstimasi ? ' / ' + totalEstimasi.toLocaleString('id-ID') : ''} baris`);
+        info.innerText = `Memuat bertahap dari Supabase (batch ${batchKe}, ${BATCH_SIZE} baris/tahap)...`;
+
+        const { data: batch } = await fetchSupabase(
+          `absensi?select=id,timestamp,id_siswa,nama_siswa,status,kelas&order=id.desc&limit=${BATCH_SIZE}&offset=${offset}`
+        );
+
+        if (!batch || batch.length === 0) break;
+
+        for (const a of batch) {
+          if (!seenIds.has(a.id)) {
+            seenIds.add(a.id);
+            dataAbsensiServer.push(normalizeAbsenRow(a));
+          }
+        }
+
+        // Perbarui tampilan & simpan ke cache lokal setiap batch selesai
+        semuaAbsensi = [...dataAbsensiServer];
+        isiOpsiCetak();
+        terapkanFilter();
+        await idbSet(CACHE_KEY_ABSENSI, semuaAbsensi);
+        await idbSet(CACHE_KEY_META, {
+          updatedAt: Date.now(),
+          totalRows: semuaAbsensi.length,
+          complete: batch.length < BATCH_SIZE
+        });
+
+        if (batch.length < BATCH_SIZE) break;
+
+        offset += batch.length;
+        batchKe++;
+        await sleep(BATCH_DELAY_MS);
+      }
 
       const waktu = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      info.innerText = `Terakhir diperbarui pukul ${waktu}`;
+      updateProgress(100, `Lengkap: ${semuaAbsensi.length.toLocaleString('id-ID')} baris`);
+      info.innerText = `Tersinkron lengkap (${semuaAbsensi.length.toLocaleString('id-ID')} data absensi, ${semuaSiswa.length.toLocaleString('id-ID')} siswa) • ${waktu}`;
+      setTimeout(() => updateProgress(null), 2200);
     } catch (err) {
-      info.innerText = `Gagal memuat data (${err.message})`;
+      updateProgress(null);
+      info.innerText = `Gagal memuat data online (${err.message}). Menampilkan ${semuaAbsensi.length.toLocaleString('id-ID')} data cache lokal.`;
+    } finally {
+      sedangMemuat = false;
+      if (btnRefresh) btnRefresh.disabled = false;
     }
   }
 
@@ -874,7 +1038,6 @@
     }
     if (kelasSet.has(kelasLama)) selectKelas.value = kelasLama;
 
-    // Buat checklist 12 bulan untuk tahun berjalan + bulan yang ada di database
     const grid = document.getElementById('bulanCheckboxGrid');
     const ymSet = new Set();
     const yearNow = new Date().getFullYear();
@@ -886,14 +1049,18 @@
       if (parsed) ymSet.add(parsed.ymKey);
     }
     const filterYm = document.getElementById('filterBulan').value;
+    const prevChecked = new Set(Array.from(document.querySelectorAll('.cb-bulan-cetak:checked')).map(cb => cb.value));
     const sortedYm = Array.from(ymSet).sort();
 
-    grid.innerHTML = sortedYm.map(ym => `
-      <label class="bulan-chip">
-        <input type="checkbox" class="cb-bulan-cetak" value="${ym}" ${ym === filterYm ? 'checked' : ''}>
-        <span>${BULAN_SINGKAT[parseInt(ym.split('-')[1], 10)]} ${ym.split('-')[0]}</span>
-      </label>
-    `).join('');
+    grid.innerHTML = sortedYm.map(ym => {
+      const isChecked = prevChecked.size > 0 ? prevChecked.has(ym) : (ym === filterYm);
+      return `
+        <label class="bulan-chip">
+          <input type="checkbox" class="cb-bulan-cetak" value="${ym}" ${isChecked ? 'checked' : ''}>
+          <span>${BULAN_SINGKAT[parseInt(ym.split('-')[1], 10)]} ${ym.split('-')[0]}</span>
+        </label>
+      `;
+    }).join('');
   }
 
   function pilihSemuaBulanCetak(checked) {
@@ -902,7 +1069,6 @@
 
   function gantiTab(tab) {
     tabAktif = tab;
-    terpilihIds.clear();
     document.getElementById('tabHadir').classList.toggle('active', tab === 'hadir');
     document.getElementById('tabBelum').classList.toggle('active', tab === 'belum');
     terapkanFilter();
@@ -919,10 +1085,13 @@
     const siswaKelas = semuaSiswa.filter(s => !kelasFilter || s.kelas === kelasFilter);
 
     const cocokPeriode = (row) => {
-      if (modePeriode === 'tanggal') return !tglTarget || row.timestamp === tglTarget;
+      const parsed = parseTimestampFull(row.timestamp);
+      if (modePeriode === 'tanggal') {
+        if (!tglIso) return true;
+        return parsed && parsed.dateKey === tglIso;
+      }
       if (modePeriode === 'bulan') {
         if (!bulanTarget) return true;
-        const parsed = parseTimestampFull(row.timestamp);
         return parsed && parsed.ymKey === bulanTarget;
       }
       return true;
@@ -988,288 +1157,27 @@
       item.id_siswa.toLowerCase().includes(cari)
     );
 
-    const showBulk = (tabAktif === 'belum' && modePeriode === 'tanggal');
-    document.getElementById('bulkToolbar').classList.toggle('show', showBulk);
-    document.getElementById('thCheckbox').style.display = showBulk ? 'table-cell' : 'none';
-    document.getElementById('labelTanggalBulk').innerText = tglTarget || "-";
-
     renderTabel();
-    updateSelectedCount();
   }
 
   function renderTabel() {
     const tbody = document.getElementById('tabelBody');
-    const modePeriode = document.getElementById('filterModePeriode').value;
-    const showCheckbox = (tabAktif === 'belum' && modePeriode === 'tanggal');
-    const colSpan = showCheckbox ? 8 : 7;
 
     if (daftarTampil.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="${colSpan}" class="empty-msg">Tidak ada data untuk filter ini.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" class="empty-msg">Tidak ada data untuk filter ini.</td></tr>`;
       return;
     }
 
-    tbody.innerHTML = daftarTampil.map((item, idx) => {
-      const checked = terpilihIds.has(item.id_siswa) ? 'checked' : '';
-      const cbCell = showCheckbox
-        ? `<td class="checkbox-cell"><input type="checkbox" class="cb-siswa" data-id="${escapeAttr(item.id_siswa)}" ${checked} onchange="togglePilihSiswa(this)"></td>`
-        : '';
-
-      let aksiHtml = '';
-      if (tabAktif === 'belum') {
-        aksiHtml = `
-          <button type="button" class="btn-info btn-sm"
-            data-id="${escapeAttr(item.id_siswa)}"
-            data-nama="${escapeAttr(item.nama_siswa)}"
-            data-kelas="${escapeAttr(item.kelas)}"
-            onclick="bukaModalEntriDariBtn(this)">+ Entri</button>
-        `;
-      } else {
-        aksiHtml = `
-          <button type="button" class="btn-warning btn-sm"
-            data-rowid="${escapeAttr(item.id)}"
-            data-id="${escapeAttr(item.id_siswa)}"
-            data-nama="${escapeAttr(item.nama_siswa)}"
-            data-kelas="${escapeAttr(item.kelas)}"
-            data-status="${escapeAttr(item.status)}"
-            data-ts="${escapeAttr(item.timestamp)}"
-            onclick="bukaModalEditDariBtn(this)">Edit</button>
-          <button type="button" class="btn-danger btn-sm"
-            data-rowid="${escapeAttr(item.id)}"
-            data-nama="${escapeAttr(item.nama_siswa)}"
-            onclick="hapusAbsenDariBtn(this)">Hapus</button>
-        `;
-      }
-
-      return `
-        <tr>
-          ${cbCell}
-          <td>${idx + 1}</td>
-          <td>${escapeHtml(item.id_siswa)}</td>
-          <td><strong>${escapeHtml(item.nama_siswa)}</strong></td>
-          <td>${escapeHtml(item.kelas)}</td>
-          <td>${escapeHtml(item.timestamp)}</td>
-          <td><span class="pill ${getStatusClass(item.status)}">${escapeHtml(item.status)}</span></td>
-          <td class="col-aksi"><div class="aksi-group">${aksiHtml}</div></td>
-        </tr>
-      `;
-    }).join('');
-  }
-
-  function togglePilihSiswa(cb) {
-    const id = cb.getAttribute('data-id');
-    if (cb.checked) terpilihIds.add(id);
-    else terpilihIds.delete(id);
-    updateSelectedCount();
-  }
-
-  function togglePilihSemua(checked) {
-    terpilihIds.clear();
-    if (checked) {
-      for (const item of daftarTampil) {
-        terpilihIds.add(item.id_siswa);
-      }
-    }
-    document.querySelectorAll('.cb-siswa').forEach(cb => cb.checked = checked);
-    updateSelectedCount();
-  }
-
-  function updateSelectedCount() {
-    document.getElementById('selectedCount').innerText = terpilihIds.size;
-    const checkAll = document.getElementById('checkAll');
-    if (checkAll && daftarTampil.length > 0 && tabAktif === 'belum') {
-      checkAll.checked = daftarTampil.every(item => terpilihIds.has(item.id_siswa));
-    } else if (checkAll) {
-      checkAll.checked = false;
-    }
-  }
-
-  // ===== MODAL ENTRI / EDIT (AMAN UNTUK TANDA PETIK SATU) =====
-  function bukaModalEntriDariBtn(btn) {
-    modeModalAbsen = "create";
-    dataModalAktif = {
-      id_siswa: btn.getAttribute('data-id'),
-      nama_siswa: btn.getAttribute('data-nama'),
-      kelas: btn.getAttribute('data-kelas')
-    };
-    document.getElementById('modalAbsenTitle').innerText = "Entri Absen Manual";
-    document.getElementById('modalAbsenInfo').innerHTML =
-      `<strong>${escapeHtml(dataModalAktif.nama_siswa)}</strong><br>NISN: ${escapeHtml(dataModalAktif.id_siswa)} • Kelas: ${escapeHtml(dataModalAktif.kelas)}`;
-    document.getElementById('inputStatusManual').value = "Hadir";
-    document.getElementById('inputTanggalManual').value = document.getElementById('filterTanggal').value;
-    document.getElementById('fieldKodeKonfirmasi').style.display = 'none';
-    document.getElementById('inputKodeKonfirmasi').value = '';
-    document.getElementById('modalAbsen').classList.add('open');
-  }
-
-  function bukaModalEditDariBtn(btn) {
-    modeModalAbsen = "edit";
-    dataModalAktif = {
-      rowId: btn.getAttribute('data-rowid'),
-      id_siswa: btn.getAttribute('data-id'),
-      nama_siswa: btn.getAttribute('data-nama'),
-      kelas: btn.getAttribute('data-kelas'),
-      status: btn.getAttribute('data-status'),
-      timestamp: btn.getAttribute('data-ts')
-    };
-    document.getElementById('modalAbsenTitle').innerText = "Edit Kehadiran Siswa";
-    document.getElementById('modalAbsenInfo').innerHTML =
-      `<strong>${escapeHtml(dataModalAktif.nama_siswa)}</strong><br>NISN: ${escapeHtml(dataModalAktif.id_siswa)} • Kelas: ${escapeHtml(dataModalAktif.kelas)}`;
-    document.getElementById('inputStatusManual').value = dataModalAktif.status || "Hadir";
-    document.getElementById('inputTanggalManual').value = mdyToIso(dataModalAktif.timestamp) || document.getElementById('filterTanggal').value;
-    document.getElementById('fieldKodeKonfirmasi').style.display = 'block';
-    document.getElementById('inputKodeKonfirmasi').value = '';
-    document.getElementById('modalAbsen').classList.add('open');
-  }
-
-  function tutupModalAbsen() {
-    document.getElementById('modalAbsen').classList.remove('open');
-    dataModalAktif = null;
-  }
-
-  async function simpanAbsenManual() {
-    if (!dataModalAktif) return;
-    const status = document.getElementById('inputStatusManual').value;
-    const tglIso = document.getElementById('inputTanggalManual').value;
-    if (!tglIso) { alert("Pilih tanggal terlebih dahulu."); return; }
-    const timestamp = isoToMDY(tglIso);
-
-    if (modeModalAbsen === "edit") {
-      const kode = document.getElementById('inputKodeKonfirmasi').value.trim();
-      if (kode !== KODE_KONFIRMASI) {
-        alert("Kode konfirmasi salah! Masukkan kode yang benar untuk mengedit.");
-        return;
-      }
-    }
-
-    const btn = document.getElementById('btnSimpanAbsen');
-    btn.disabled = true;
-    btn.innerText = "Menyimpan...";
-
-    try {
-      if (modeModalAbsen === "create") {
-        await fetchSupabase("absensi", {
-          method: "POST",
-          headers: { "Prefer": "return=minimal" },
-          body: JSON.stringify({
-            timestamp,
-            id_siswa: dataModalAktif.id_siswa,
-            nama_siswa: dataModalAktif.nama_siswa,
-            status,
-            kelas: dataModalAktif.kelas
-          })
-        });
-      } else {
-        await fetchSupabase(`absensi?id=eq.${encodeURIComponent(dataModalAktif.rowId)}`, {
-          method: "PATCH",
-          headers: { "Prefer": "return=minimal" },
-          body: JSON.stringify({ status, timestamp })
-        });
-      }
-      tutupModalAbsen();
-      await muatData();
-    } catch (err) {
-      alert(`Gagal menyimpan data: ${err.message}`);
-    } finally {
-      btn.disabled = false;
-      btn.innerText = "Simpan";
-    }
-  }
-
-  async function hapusAbsenDariBtn(btn) {
-    const rowId = btn.getAttribute('data-rowid');
-    const nama = btn.getAttribute('data-nama');
-    const kode = prompt(`Masukkan kode konfirmasi untuk menghapus data "${nama}":`);
-    if (kode === null) return;
-    if (kode.trim() !== KODE_KONFIRMASI) {
-      alert("Kode konfirmasi salah! Data tidak dihapus.");
-      return;
-    }
-    try {
-      await fetchSupabase(`absensi?id=eq.${encodeURIComponent(rowId)}`, {
-        method: "DELETE",
-        headers: { "Prefer": "return=minimal" }
-      });
-      await muatData();
-    } catch (err) {
-      alert(`Gagal menghapus data: ${err.message}`);
-    }
-  }
-
-  // ===== ABSEN MANUAL MASSAL =====
-  async function tandaiTerpilihHadir() {
-    const tglIso = document.getElementById('filterTanggal').value;
-    if (!tglIso) { alert("Pilih tanggal terlebih dahulu."); return; }
-    if (terpilihIds.size === 0) {
-      alert("Centang minimal 1 siswa terlebih dahulu (atau klik checkbox di header untuk pilih semua).");
-      return;
-    }
-    const timestamp = isoToMDY(tglIso);
-    const targetSiswa = daftarTampil.filter(s => terpilihIds.has(s.id_siswa));
-
-    if (!confirm(`Tandai ${targetSiswa.length} siswa terpilih sebagai HADIR pada ${timestamp}?`)) return;
-
-    try {
-      const payload = targetSiswa.map(s => ({
-        timestamp,
-        id_siswa: s.id_siswa,
-        nama_siswa: s.nama_siswa,
-        status: "Hadir",
-        kelas: s.kelas
-      }));
-      await fetchSupabase("absensi", {
-        method: "POST",
-        headers: { "Prefer": "return=minimal" },
-        body: JSON.stringify(payload)
-      });
-      terpilihIds.clear();
-      await muatData();
-      alert(`Berhasil menandai ${payload.length} siswa hadir.`);
-    } catch (err) {
-      alert(`Gagal menyimpan massal: ${err.message}`);
-    }
-  }
-
-  async function otomatisHadirkanSemua() {
-    const tglIso = document.getElementById('filterTanggal').value;
-    const kelasFilter = document.getElementById('filterKelas').value;
-    if (!tglIso) { alert("Pilih tanggal terlebih dahulu."); return; }
-    const timestamp = isoToMDY(tglIso);
-
-    const sudahAdaSet = new Set(
-      semuaAbsensi.filter(a => a.timestamp === timestamp).map(a => a.id_siswa)
-    );
-
-    const targetSiswa = semuaSiswa.filter(s =>
-      (!kelasFilter || s.kelas === kelasFilter) && !sudahAdaSet.has(s.id_siswa)
-    );
-
-    if (targetSiswa.length === 0) {
-      alert("Semua siswa pada filter kelas ini sudah terdata absensinya hari ini.");
-      return;
-    }
-
-    const labelKelas = kelasFilter ? `Kelas ${kelasFilter}` : "SEMUA KELAS";
-    if (!confirm(`Ditemukan ${targetSiswa.length} siswa di ${labelKelas} yang belum terdata Sakit/Izin/Dispensasi/Alpa pada ${timestamp}.\n\nTandai semuanya sebagai HADIR sekarang?`)) return;
-
-    try {
-      const payload = targetSiswa.map(s => ({
-        timestamp,
-        id_siswa: s.id_siswa,
-        nama_siswa: s.nama_siswa,
-        status: "Hadir",
-        kelas: s.kelas
-      }));
-      await fetchSupabase("absensi", {
-        method: "POST",
-        headers: { "Prefer": "return=minimal" },
-        body: JSON.stringify(payload)
-      });
-      terpilihIds.clear();
-      await muatData();
-      alert(`Berhasil menandai ${payload.length} siswa sebagai Hadir.`);
-    } catch (err) {
-      alert(`Gagal menyimpan otomatis: ${err.message}`);
-    }
+    tbody.innerHTML = daftarTampil.map((item, idx) => `
+      <tr>
+        <td>${idx + 1}</td>
+        <td>${escapeHtml(item.id_siswa)}</td>
+        <td><strong>${escapeHtml(item.nama_siswa)}</strong></td>
+        <td>${escapeHtml(item.kelas)}</td>
+        <td>${escapeHtml(item.timestamp)}</td>
+        <td><span class="pill ${getStatusClass(item.status)}">${escapeHtml(item.status)}</span></td>
+      </tr>
+    `).join('');
   }
 
   // ===== CETAK (HARIAN, MINGGUAN, BULANAN MULTI-BULAN) =====
@@ -1396,6 +1304,12 @@
     const nipWali = document.getElementById('cetakNipWaliKelas').value.trim();
     const pageStyle = document.getElementById('dynamicPageStyle');
 
+    if (sedangMemuat) {
+      if (!confirm("Data masih dalam proses muat bertahap dari server. Tetap cetak dengan data yang sudah tersimpan di lokal saat ini?")) {
+        return;
+      }
+    }
+
     if (jenis === 'harian') {
       const tglIso = document.getElementById('cetakTanggal').value;
       const jenisTab = document.getElementById('cetakTab').value;
@@ -1436,7 +1350,7 @@
     if (jenis === 'mingguan') {
       const tglIso = document.getElementById('cetakTanggal').value;
       const base = new Date(tglIso + 'T00:00:00');
-      const day = base.getDay(); // 0=Minggu, 1=Senin
+      const day = base.getDay();
       const diffToMon = day === 0 ? -6 : 1 - day;
       const senin = new Date(base);
       senin.setDate(base.getDate() + diffToMon);
@@ -1476,7 +1390,6 @@
       return;
     }
 
-    // Sesuaikan ukuran kertas secara proporsional
     const paperSize = selectedMonths.length >= 2 ? "A3 landscape" : "A4 landscape";
     pageStyle.innerHTML = `@page { size: ${paperSize}; margin: 8mm; }`;
     document.body.classList.remove('print-portrait');
@@ -1545,7 +1458,9 @@
   window.onload = () => {
     setDefaultPeriod();
     muatData();
-    setInterval(muatData, 30000);
+    setInterval(() => {
+      if (!sedangMemuat) muatData();
+    }, 60000);
   };
 </script>
 
