@@ -198,6 +198,7 @@
     .badge-Izin { background: rgba(14, 165, 233, 0.2); color: var(--izin); }
     .badge-Sakit { background: rgba(245, 158, 11, 0.2); color: var(--sakit); }
     .badge-Alpa { background: rgba(239, 68, 68, 0.2); color: var(--alpa); }
+    .badge-Dispensasi { background: rgba(17, 166, 112, 0.2); color: var(--Dispensasi); }
 
     .empty-box {
       background: rgba(30, 41, 59, 0.7);
@@ -268,6 +269,7 @@
     .btn-izin { background: var(--izin); }
     .btn-sakit { background: var(--sakit); color: #0f172a; }
     .btn-alpa { background: var(--alpa); }
+    .btn-Dispensasi { background: var(--Dispensasi); color: #0f172a; }
     .btn-hapus {
       background: transparent;
       border: 1px solid rgba(239, 68, 68, 0.45);
@@ -366,6 +368,7 @@
       <button type="button" class="choice-btn btn-izin" onclick="simpanStatus('Izin')">Izin</button>
       <button type="button" class="choice-btn btn-sakit" onclick="simpanStatus('Sakit')">Sakit</button>
       <button type="button" class="choice-btn btn-alpa" onclick="simpanStatus('Alpa')">Alpa</button>
+      <button type="button" class="choice-btn btn-alpa" onclick="simpanStatus('Dispensasi')">Dispensasi</button>
       <button type="button" class="choice-btn btn-hapus" id="btnHapusCatatan" style="display:none;" onclick="hapusCatatan()">Hapus Catatan (Kembalikan ke Belum Absen)</button>
     </div>
 
@@ -488,7 +491,7 @@
     document.getElementById('tabBelum').classList.toggle('active', tab === 'belum');
     document.getElementById('tabSudah').classList.toggle('active', tab === 'sudah');
     document.getElementById('hintBar').innerHTML = tab === 'belum'
-      ? `Klik pada nama siswa di bawah untuk memilih status <strong>Hadir (Masuk)</strong>, <strong>Izin</strong>, <strong>Sakit</strong>, atau <strong>Alpa</strong>.`
+      ? `Klik pada nama siswa di bawah untuk memilih status <strong>Hadir (Masuk)</strong>, <strong>Dispensasi</strong>, <strong>Izin</strong>, <strong>Sakit</strong>, atau <strong>Alpa</strong>.`
       : `Klik pada nama siswa jika ingin <strong>memperbaiki</strong> status kehadiran pada tanggal ini.`;
     renderDaftar();
   }
